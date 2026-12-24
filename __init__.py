@@ -5,11 +5,11 @@ from bpy.utils import unregister_class
 from .cabee_libs import egg_writer
 
 bl_info = {
-    "name": "Panda3D Egg Exporter (MAYBEE)",
+    "name": "Custom EggXML Exporter (CABEE)",
     "blender": (2, 80, 0),
-    "version": (2, 2, 0),
+    "version": (2, 2, 1),
     "location": "File > Import-Export",
-    "description": ("Export to Panda3D EGG: meshes, uvs, materials, textures, "
+    "description": ("Export to EGGXML: meshes, uvs, materials, textures, "
                     "armatures, animation and curves"),
     # "wiki_url": "http://www.panda3d.org/forums/viewtopic.php?t=11441",
     "category": "Import-Export"

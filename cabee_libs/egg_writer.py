@@ -297,7 +297,7 @@ class EGGNurbsCurveObjectData(EGGBaseObjectData):
             for vtx_str in vertices:
                 for line in vtx_str.splitlines():
                     vtx_pool += '  ' + line + '\n'
-            vtx_pool += '}\n'
+            vtx_pool += '</VertexPool>\n'
         return vtx_pool
 
     def get_curves_str(self):
@@ -863,7 +863,7 @@ class EGGMeshObjectData(EGGBaseObjectData):
         vtxs = ''.join(self.collect_vertices())
         vtxs = vtxs.replace('\n', '\n  ')
         vtx_pool += vtxs
-        vtx_pool += '}\n'
+        vtx_pool += '</VertexPool>\n'
         return vtx_pool
 
     def get_polygons_str(self):

@@ -1,14 +1,17 @@
-![logo](img/logo.png)
-
-Modernized Alternative (of) Yet Another Blender Egg Exporter (MAYBEE)
+Customized Another Blender Egg Exporter (CABEE)
 ==============================================================
-*Technically MAYABEE, but I don't want to call it that.*
 
 ----------------------------------
 
-MAYBEE is a fork of the Yet Another Blender Egg Exporter (YABEE) plugin. It is a renewed Panda3D Egg file exporter for Blender that supports versions >=2.7+
+CABEE is a fork (of a fork) of the Modernized Alternative (of) Yet Another Blender Egg Exporter (MAYBEE) 
 
-With dozens of outdated YABEE repositories, it's hard to find which version supports modern versions of Blender. MAYBEE sticks out from the outdated YABEE variants.
+It is an attempt to make model files based on the egg format that are compilant with the rules of existing data storage formats such as XML.
+
+The goal is to make the format able to be compressed and then read by other 3D programs without risk of data loss.
+
+CABEE Panda3D Egg file exporter has support for Blender versions >=5.0+
+
+CABEE, being a fork, inherits all the below features (and the text for the README) directly from MAYBEE:
 
 # Features
 MAYBEE has support for exporting the following:
@@ -32,19 +35,6 @@ Principled Shader Support
 With the addition of the the Principled BSDF shader in Blender and the upcoming support for physically based materials 
 in Panda3D it was possible to extend YABEE to improve the workflow for artists when working in a PBR environment. 
 
-<img src="http://pasteall.org/pic/show.php?id=c278bebee6e22ce886ffd4448948c70f" />
-<p style="font-size: small">Cube in Panda3D via pview</p>
-
-<img src="http://pasteall.org/pic/show.php?id=577bde9e918f165b565fbfe48af5e640" />
-<p style="font-size: small">Multimeshed object using multple (two) textures in Panda3D</p>
-
-<img src="http://pasteall.org/pic/show.php?id=759bde93c4cebf99ad9460bed2826504" />
-<p style="font-size: small">My multimeshed rigged character using multple textures in Panda3D 
-(Regular meshes) </p>
-
-<img src="http://pasteall.org/pic/show.php?id=0ba65151691c7eb6873771d89c77c466" />
-<p style="font-size: small">YABEE becomes more Blender-compatible: No special Nodegroup is needed anymore</p>
-
 To use it, you have to create a material for your mesh, set up the Principled BSDF shader 
 by connecting at least the Image Texture shader and optionally UV Map.
 
@@ -60,14 +50,11 @@ How To Export
 =====
 Before exporting:
 
-<img src="http://pasteall.org/pic/show.php?id=909fc4a59a7b60aff1c7c23eefb1dc6a" />
-
 1. Select all meshes of the character except armature, or
 2. Select all meshes of the character including armature
 
 Experimental Non-Shader Mode for Materials:
 
-This mode doesn't use Nodes.
+- This mode doesn't use Nodes.
 
-<img src="http://pasteall.org/pic/show.php?id=e404578d812e6bfb86c07b519bb9b385" />
-<p style="font-size: small">Disable "Use Nodes" to activate Non-Shader Mode (currently works for PBR render pipelines)</p>
+- Disable "Use Nodes" to activate Non-Shader Mode (currently works for PBR render pipelines)

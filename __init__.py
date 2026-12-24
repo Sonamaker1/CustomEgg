@@ -19,7 +19,7 @@ bl_info = {
 # --------------- Properties --------------------
 
 
-class EGGBakeProperty(bpy.types.PropertyGroup):
+class XEGGBakeProperty(bpy.types.PropertyGroup):
     """ Texture baker settings """
     res_x: IntProperty(name = "Res. X", default = 512)
     res_y: IntProperty(name = "Res. Y", default = 512)
@@ -32,7 +32,7 @@ class EGGBakeProperty(bpy.types.PropertyGroup):
         row.label(text = name)
 
 
-class EGGAnimationProperty(bpy.types.PropertyGroup):
+class XEGGAnimationProperty(bpy.types.PropertyGroup):
     """ One animation record """
     name: StringProperty(name = "Name", default = "Unknown")
     from_frame: IntProperty(name = "From", default = 1)
@@ -45,10 +45,10 @@ class EGGAnimationProperty(bpy.types.PropertyGroup):
     index = property(__get_idx)
 
 
-class EGGAnimList(bpy.types.PropertyGroup):
+class XEGGAnimList(bpy.types.PropertyGroup):
     """ Animations list settings """
     active_index: IntProperty()
-    anim_collection: CollectionProperty(type = EGGAnimationProperty)
+    anim_collection: CollectionProperty(type = XEGGAnimationProperty)
 
     def get_anim_dict(self):
         anim_dict = {}
@@ -65,12 +65,12 @@ class CABEEProperty(bpy.types.PropertyGroup):
         default = 'BAKE',
     )
 
-    opt_bake_diffuse: PointerProperty(type = EGGBakeProperty)
-    opt_bake_normal: PointerProperty(type = EGGBakeProperty)
-    opt_bake_gloss: PointerProperty(type = EGGBakeProperty)
-    opt_bake_glow: PointerProperty(type = EGGBakeProperty)
-    opt_bake_AO: PointerProperty(type = EGGBakeProperty)
-    opt_bake_shadow: PointerProperty(type = EGGBakeProperty)
+    opt_bake_diffuse: PointerProperty(type = XEGGBakeProperty)
+    opt_bake_normal: PointerProperty(type = XEGGBakeProperty)
+    opt_bake_gloss: PointerProperty(type = XEGGBakeProperty)
+    opt_bake_glow: PointerProperty(type = XEGGBakeProperty)
+    opt_bake_AO: PointerProperty(type = XEGGBakeProperty)
+    opt_bake_shadow: PointerProperty(type = XEGGBakeProperty)
 
     opt_tbs_proc: EnumProperty(
         name = "TBS generation",
@@ -155,7 +155,7 @@ class CABEEProperty(bpy.types.PropertyGroup):
         default = False,
     )
 
-    opt_anim_list: PointerProperty(type = EGGAnimList)
+    opt_anim_list: PointerProperty(type = XEGGAnimList)
 
     first_run: BoolProperty(default = True)
 
@@ -298,7 +298,7 @@ class CABEEHelp(bpy.types.Operator):
         return {"FINISHED"}
 
 
-class WarnDialog(bpy.types.Operator):
+class CabeeWarnDialog(bpy.types.Operator):
     """ Warning messages operator """
     bl_idname = "export.cabee_warnings"
     bl_label = "CABEE Warnings."
@@ -320,7 +320,7 @@ class WarnDialog(bpy.types.Operator):
         return wm.invoke_props_dialog(self)
 
 
-class ResetDefault(bpy.types.Operator):
+class CabeeResetDefault(bpy.types.Operator):
     """ Reset CABEE settings to default operator """
     bl_idname = "export.cabee_reset_defaults"
     bl_label = "CABEE reset default settings"
@@ -330,7 +330,7 @@ class ResetDefault(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class AddAnim(bpy.types.Operator):
+class CabeeAddAnim(bpy.types.Operator):
     """ Add animation record operator """
     bl_idname = "export.egg_anim_add"
     bl_label = "Add EGG animation"
@@ -341,7 +341,7 @@ class AddAnim(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class RemoveAnim(bpy.types.Operator):
+class CabeeRemoveAnim(bpy.types.Operator):
     """ Remove active animation record operator """
     bl_idname = "export.egg_anim_remove"
     bl_label = "Remove EGG animation"
@@ -355,16 +355,16 @@ class RemoveAnim(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class ExportPanda3DEGG(bpy.types.Operator, ExportHelper):
+class ExportCabeeEGG(bpy.types.Operator, ExportHelper):
     """ Export selected to the Panda3D EGG format """
     bl_idname = "export.panda3d_egg"
     bl_label = "Export to Panda3D EGG"
 
     # ExportHelper mixin class uses this
-    filename_ext = ".egg"
+    filename_ext = ".eggxml"
 
     filter_glob: StringProperty(
-        default = "*.egg",
+        default = "*.eggxml",
         options = {'HIDDEN'},
     )
 
@@ -419,20 +419,20 @@ class ExportPanda3DEGG(bpy.types.Operator, ExportHelper):
 
 
 def menu_func_export(self, context):
-    self.layout.operator(ExportPanda3DEGG.bl_idname, text = "Panda3D (.egg)")
+    self.layout.operator(ExportCabeeEGG.bl_idname, text = "Cabee (.eggxml)")
 
 
 classes = (
-    EGGBakeProperty,
-    EGGAnimationProperty,
-    EGGAnimList,
+    XEGGBakeProperty,
+    XEGGAnimationProperty,
+    XEGGAnimList,
     CABEEProperty,
     CABEEHelp,
-    WarnDialog,
-    ResetDefault,
-    AddAnim,
-    RemoveAnim,
-    ExportPanda3DEGG
+    CabeeWarnDialog,
+    CabeeResetDefault,
+    CabeeAddAnim,
+    CabeeRemoveAnim,
+    ExportCabeeEGG
 )
 
 

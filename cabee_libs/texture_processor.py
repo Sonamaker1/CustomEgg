@@ -240,7 +240,7 @@ class TextureBaker:
         for obj in self.obj_list:
             if obj.type == 'MESH' and self.get_active_uv(obj):
                 self._save_obj_props(obj)
-                img = bpy.data.images.new(obj.yabee_name + '_' + btype, tsizex, tsizey)
+                img = bpy.data.images.new(obj.cabee_name + '_' + btype, tsizex, tsizey)
                 self.rendered_images[obj.name] = img.name
                 active_uv = self.get_active_uv(obj)
                 active_uv_idx = obj.data.uv_textures[:].index(active_uv)
@@ -248,7 +248,7 @@ class TextureBaker:
                     for uvd in active_uv.data:
                         # uvd.use_image = True
                         uvd.image = img
-                    assigned_data[obj.yabee_name + '_' + btype] = (active_uv, img, active_uv_idx, BAKE_TYPES[btype][1])
+                    assigned_data[obj.cabee_name + '_' + btype] = (active_uv, img, active_uv_idx, BAKE_TYPES[btype][1])
                 else:
                     print('ERROR: %s have not active UV layer' % obj.name)
                     return None
@@ -292,8 +292,8 @@ class TextureBaker:
                     if btype in ('AO', 'shadow'):
                         # Switch active UV layer to generated shadow layer
                         for obj in self.obj_list:
-                            if obj.type == 'MESH' and 'yabee_shadow' in obj.data.uv_textures.keys():
-                                obj.data.uv_textures.active = obj.data.uv_textures['yabee_shadow']
+                            if obj.type == 'MESH' and 'cabee_shadow' in obj.data.uv_textures.keys():
+                                obj.data.uv_textures.active = obj.data.uv_textures['cabee_shadow']
                                 obj.data.update()
                     assigned_data = self._prepare_images(btype, params[0], params[1])
                     if assigned_data:

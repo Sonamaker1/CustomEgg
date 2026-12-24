@@ -73,14 +73,14 @@ if __name__ == '__main__':
         if dir not in sys.path:
             sys.path.append(os.path.abspath(dir))
 
-    import yabee_libs.egg_writer
+    import cabee_libs.egg_writer
 
     print('RELOADING MODULES')
 
     import importlib
 
-    importlib.reload(yabee_libs.egg_writer)
-    egg_writer = yabee_libs.egg_writer
+    importlib.reload(cabee_libs.egg_writer)
+    egg_writer = cabee_libs.egg_writer
 
     egg_writer.write_out(
         FILE_PATH,

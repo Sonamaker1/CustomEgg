@@ -44,7 +44,7 @@ class Group:
 
     def __init__(self, obj, arm_owner=None):
         self.object = obj  #: Link to the blender's object
-        self._yabee_object = None  # Internal data
+        self._cabee_object = None  # Internal data
         self.children = []  #: List of children (Groups)
         self.arm_owner = None  # Armature as owner for bones
 
@@ -55,29 +55,29 @@ class Group:
             if self.object.type == 'MESH':
                 # We are a mesh with an armature modifier, we shall be considered an actor.
                 if 'ARMATURE' in [m.type for m in self.object.modifiers]:
-                    self._yabee_object = EGGActorObjectData(self.object)
+                    self._cabee_object = EGGActorObjectData(self.object)
                 else:
-                    self._yabee_object = EGGMeshObjectData(self.object)
+                    self._cabee_object = EGGMeshObjectData(self.object)
             elif self.object.type == 'CURVE':
-                self._yabee_object = EGGNurbsCurveObjectData(self.object)
+                self._cabee_object = EGGNurbsCurveObjectData(self.object)
 
             # Does this ever get called, and how?
             elif self.object.type == 'ARMATURE':
                 pass
             else:
-                self._yabee_object = EGGBaseObjectData(self.object)
+                self._cabee_object = EGGBaseObjectData(self.object)
 
     def update_joints_data(self, actor_data_list=None):
         if actor_data_list is None:
             actor_data_list = []
             hierarchy_to_list(self, actor_data_list, base_filter = EGGActorObjectData)
 
-        if not self._yabee_object and self.object and self.object.__class__ == bpy.types.Bone:
+        if not self._cabee_object and self.object and self.object.__class__ == bpy.types.Bone:
             vref = []
             for actor_data in actor_data_list:
-                if self.object.name in actor_data._yabee_object.joint_vtx_ref.keys():
-                    vref.append(actor_data._yabee_object.joint_vtx_ref[self.object.name])
-            self._yabee_object = EGGJointObjectData(self.object, vref, self.arm_owner)
+                if self.object.name in actor_data._cabee_object.joint_vtx_ref.keys():
+                    vref.append(actor_data._cabee_object.joint_vtx_ref[self.object.name])
+            self._cabee_object = EGGJointObjectData(self.object, vref, self.arm_owner)
 
         for child in self.children:
             child.update_joints_data(actor_data_list)
@@ -173,9 +173,9 @@ class Group:
             # Add the header for this container
             # Todo: Support for <Instance>
             if self.object.__class__ == bpy.types.Bone:
-                egg_str.append('%s<Joint> %s {\n' % ('  ' * level, eggSafeName(self.object.yabee_name)))
+                egg_str.append('%s<Joint> %s {\n' % ('  ' * level, eggSafeName(self.object.cabee_name)))
             else:
-                egg_str.append('%s<Group> %s {\n' % ('  ' * level, eggSafeName(self.object.yabee_name)))
+                egg_str.append('%s<Group> %s {\n' % ('  ' * level, eggSafeName(self.object.cabee_name)))
 
                 # Are we an actor and is this related to our nodes?
                 if self.object.type == 'ARMATURE' or (
@@ -185,8 +185,8 @@ class Group:
                 ):
                     egg_str.append('%s<Dart> { 1 }\n' % ('  ' * (level + 1)))
 
-            if self._yabee_object:
-                for line in self._yabee_object.get_full_egg_str().splitlines():
+            if self._cabee_object:
+                for line in self._cabee_object.get_full_egg_str().splitlines():
                     egg_str.append('%s%s\n' % ('  ' * (level + 1), line))
 
             for child in self.children:
@@ -218,10 +218,10 @@ class EGGArmature(Group):
         egg_str = ''
 
         if self.object:
-            egg_str += '%s<Joint> %s {\n' % ('  ' * level, eggSafeName(self.object.yabee_name))
+            egg_str += '%s<Joint> %s {\n' % ('  ' * level, eggSafeName(self.object.cabee_name))
             vref = {}
-            if self.object.yabee_name in list(vrefs.keys()):
-                vref = vrefs[self.object.yabee_name]
+            if self.object.cabee_name in list(vrefs.keys()):
+                vref = vrefs[self.object.cabee_name]
 
             joint = EGGJointObjectData(self.object, vref, arm_owner)
             for line in joint.get_full_egg_str().splitlines():
@@ -293,7 +293,7 @@ class EGGNurbsCurveObjectData(EGGBaseObjectData):
         vtx_pool = ''
         vertices = self.collect_vertices()
         if vertices:
-            vtx_pool = '<VertexPool> %s {\n' % eggSafeName(self.obj_ref.yabee_name)
+            vtx_pool = '<VertexPool> %s {\n' % eggSafeName(self.obj_ref.cabee_name)
             for vtx_str in vertices:
                 for line in vtx_str.splitlines():
                     vtx_pool += '  ' + line + '\n'
@@ -326,7 +326,7 @@ class EGGNurbsCurveObjectData(EGGBaseObjectData):
             cur_str += '  <Knots> { %s }\n' % ' '.join(map(str2f, knots))
             cur_str += '  <VertexRef> {\n    %s\n    <Ref> { %s } \n  }\n' % (
                 ' '.join([str(i) for i in range(idx, idx + spline.point_count_u)]),
-                eggSafeName(self.obj_ref.yabee_name)
+                eggSafeName(self.obj_ref.cabee_name)
             )
             cur_str += '}\n'
             idx += spline.point_count_u
@@ -763,7 +763,7 @@ class EGGMeshObjectData(EGGBaseObjectData):
                             if len(params) == 2:
                                 params = (params[0], params[0], params[1])
                             if params[2]:
-                                attributes.append('<TRef> { %s }' % eggSafeName(self.obj_ref.yabee_name + '_' + btype))
+                                attributes.append('<TRef> { %s }' % eggSafeName(self.obj_ref.cabee_name + '_' + btype))
 
         return attributes
 
@@ -779,7 +779,7 @@ class EGGMeshObjectData(EGGBaseObjectData):
         if face.material_index < len(self.obj_ref.data.materials):
             mat = self.obj_ref.data.materials[face.material_index]
             if mat:
-                attributes.append('<MRef> { %s }' % eggSafeName(mat.yabee_name))
+                attributes.append('<MRef> { %s }' % eggSafeName(mat.cabee_name))
         return attributes
 
     def collect_poly_normal(self, face, attributes):
@@ -829,7 +829,7 @@ class EGGMeshObjectData(EGGBaseObjectData):
         @return: list of polygon's attributes.
         """
         vref = ' '.join(map(str, self.poly_vtx_ref[face.index]))
-        attributes.append('<VertexRef> { %s <Ref> { %s }}' % (vref, eggSafeName(self.obj_ref.yabee_name)))
+        attributes.append('<VertexRef> { %s <Ref> { %s }}' % (vref, eggSafeName(self.obj_ref.cabee_name)))
         return attributes
 
     def collect_polygons(self):
@@ -859,7 +859,7 @@ class EGGMeshObjectData(EGGBaseObjectData):
         """
         Return the vertex pool string in the EGG syntax.
         """
-        vtx_pool = '<VertexPool> %s {\n' % eggSafeName(self.obj_ref.yabee_name)
+        vtx_pool = '<VertexPool> %s {\n' % eggSafeName(self.obj_ref.cabee_name)
         vtxs = ''.join(self.collect_vertices())
         vtxs = vtxs.replace('\n', '\n  ')
         vtx_pool += vtxs
@@ -911,10 +911,10 @@ class EGGActorObjectData(EGGMeshObjectData):
                         joint_vref[group_name] = {}
 
                     # Object name = vertices pool name
-                    if self.obj_ref.yabee_name not in list(joint_vref[group_name].keys()):
-                        joint_vref[group_name][self.obj_ref.yabee_name] = []
+                    if self.obj_ref.cabee_name not in list(joint_vref[group_name].keys()):
+                        joint_vref[group_name][self.obj_ref.cabee_name] = []
 
-                    joint_vref[group_name][self.obj_ref.yabee_name].append((idx, vertgroup.weight))
+                    joint_vref[group_name][self.obj_ref.cabee_name].append((idx, vertgroup.weight))
 
                 idx += 1
         return joint_vref
@@ -973,8 +973,8 @@ class EGGAnimJoint(Group):
         """
         egg_str = ''
         if self.object:
-            egg_str += '%s<Table> %s {\n' % ('  ' * level, eggSafeName(self.object.yabee_name))
-            bone_data = anim_info['<skeleton>'][self.object.yabee_name]
+            egg_str += '%s<Table> %s {\n' % ('  ' * level, eggSafeName(self.object.cabee_name))
+            bone_data = anim_info['<skeleton>'][self.object.cabee_name]
             egg_str += '%s  <Xfm$Anim> xform {\n' % ('  ' * level)
             egg_str += '%s    <Scalar> order { sprht }\n' % ('  ' * level)
             egg_str += '%s    <Scalar> fps { %i }\n' % ('  ' * level, framerate)
@@ -1034,18 +1034,18 @@ class AnimCollector:
             if obj.__class__ != bpy.types.Bone:
                 if obj.type == 'MESH':
                     if obj.data.shape_keys and (len(obj.data.shape_keys.key_blocks) > 1):
-                        if obj.yabee_name not in list(self.obj_anim_ref.keys()):
-                            self.obj_anim_ref[obj.yabee_name] = {}
-                        self.obj_anim_ref[obj.yabee_name]['morph'] = self.collect_morph_anims(obj)
+                        if obj.cabee_name not in list(self.obj_anim_ref.keys()):
+                            self.obj_anim_ref[obj.cabee_name] = {}
+                        self.obj_anim_ref[obj.cabee_name]['morph'] = self.collect_morph_anims(obj)
 
                 elif obj.type == 'ARMATURE':
                     if action and obj.animation_data:
                         obj.animation_data.action = action
-                    self.bone_groups[obj.yabee_name] = EGGAnimJoint(None)
-                    self.bone_groups[obj.yabee_name].make_hierarchy_from_list(obj.data.bones)
-                    if obj.yabee_name not in list(self.obj_anim_ref.keys()):
-                        self.obj_anim_ref[obj.yabee_name] = {}
-                    self.obj_anim_ref[obj.yabee_name]['<skeleton>'] = self.collect_arm_anims(obj)
+                    self.bone_groups[obj.cabee_name] = EGGAnimJoint(None)
+                    self.bone_groups[obj.cabee_name].make_hierarchy_from_list(obj.data.bones)
+                    if obj.cabee_name not in list(self.obj_anim_ref.keys()):
+                        self.obj_anim_ref[obj.cabee_name] = {}
+                    self.obj_anim_ref[obj.cabee_name]['<skeleton>'] = self.collect_arm_anims(obj)
 
     def collect_morph_anims(self, obj):
         """
@@ -1080,28 +1080,28 @@ class AnimCollector:
             bpy.context.scene.frame_current = frame
             bpy.context.scene.frame_set(frame)
             for bone in arm.pose.bones:
-                if bone.yabee_name not in list(anim_dict.keys()):
-                    anim_dict[bone.yabee_name] = {}
+                if bone.cabee_name not in list(anim_dict.keys()):
+                    anim_dict[bone.cabee_name] = {}
                 for keyword in 'ijkabcrphxyz':
-                    if keyword not in list(anim_dict[bone.yabee_name].keys()):
-                        anim_dict[bone.yabee_name][keyword] = []
+                    if keyword not in list(anim_dict[bone.cabee_name].keys()):
+                        anim_dict[bone.cabee_name][keyword] = []
                 if bone.parent:
                     matrix = bone.parent.matrix.inverted() @ bone.matrix
                 else:
                     matrix = arm.matrix_world @ bone.matrix
 
                 i, j, k = matrix.to_scale()
-                anim_dict[bone.yabee_name]['i'].append(i)
-                anim_dict[bone.yabee_name]['j'].append(j)
-                anim_dict[bone.yabee_name]['k'].append(k)
+                anim_dict[bone.cabee_name]['i'].append(i)
+                anim_dict[bone.cabee_name]['j'].append(j)
+                anim_dict[bone.cabee_name]['k'].append(k)
                 p, r, h = matrix.to_euler()
-                anim_dict[bone.yabee_name]['p'].append(p / pi * 180)
-                anim_dict[bone.yabee_name]['r'].append(r / pi * 180)
-                anim_dict[bone.yabee_name]['h'].append(h / pi * 180)
+                anim_dict[bone.cabee_name]['p'].append(p / pi * 180)
+                anim_dict[bone.cabee_name]['r'].append(r / pi * 180)
+                anim_dict[bone.cabee_name]['h'].append(h / pi * 180)
                 x, y, z = matrix.to_translation()
-                anim_dict[bone.yabee_name]['x'].append(x)
-                anim_dict[bone.yabee_name]['y'].append(y)
-                anim_dict[bone.yabee_name]['z'].append(z)
+                anim_dict[bone.cabee_name]['x'].append(x)
+                anim_dict[bone.cabee_name]['y'].append(y)
+                anim_dict[bone.cabee_name]['z'].append(z)
         bpy.context.scene.frame_current = current_f
         return anim_dict
 
@@ -1146,14 +1146,14 @@ class AnimCollector:
         if self.obj_anim_ref:
             egg_str += '<Table> {\n'
             for obj_name, obj_data in self.obj_anim_ref.items():
-                yabee_obj_name = bpy.data.objects[obj_name].yabee_name
+                cabee_obj_name = bpy.data.objects[obj_name].cabee_name
                 if self.name:
                     anim_name = self.name
                 else:
                     anim_name = obj_name
 
                 if SEPARATE_ANIM_FILE or ANIM_ONLY:
-                    egg_str += '  <Bundle> %s {\n' % eggSafeName(yabee_obj_name)
+                    egg_str += '  <Bundle> %s {\n' % eggSafeName(cabee_obj_name)
                 else:
                     egg_str += '  <Bundle> %s {\n' % eggSafeName(anim_name)
 
@@ -1184,7 +1184,7 @@ def get_used_materials(objects):
             if face.material_index < len(obj.data.materials):
                 if not obj.data.materials[face.material_index]:
                     continue
-                mat_list.append(obj.data.materials[face.material_index].yabee_name)
+                mat_list.append(obj.data.materials[face.material_index].cabee_name)
 
     return set(mat_list)
 
@@ -1199,7 +1199,7 @@ def get_egg_materials_str(object_names=None):
         objects = []
         for name in object_names:
             for obj in bpy.context.scene.objects:
-                if obj.yabee_name == name:
+                if obj.cabee_name == name:
                     objects.append(obj)
     if not objects:
         return ''
@@ -1211,7 +1211,7 @@ def get_egg_materials_str(object_names=None):
     containsPBRNodes = False
     for m_idx in used_materials:
         mat = bpy.data.materials[m_idx]
-        mat_str += '<Material> %s {\n' % eggSafeName(mat.yabee_name)
+        mat_str += '<Material> %s {\n' % eggSafeName(mat.cabee_name)
         # MARK
 
         matIsFancyPBRNode = False
@@ -1344,7 +1344,7 @@ def get_egg_materials_str(object_names=None):
 # -----------------------------------------------------------------------
 def hierarchy_to_list(obj, hierarchy, base_filter=None):
     if base_filter:
-        if obj._yabee_object.__class__ == base_filter:
+        if obj._cabee_object.__class__ == base_filter:
             hierarchy.append(obj)
     else:
         hierarchy.append(obj)
@@ -1438,7 +1438,7 @@ def reparenting_to_armature(obj_list):
         for mod in obj.modifiers:
             if mod and mod.type == 'ARMATURE' and mod.show_viewport:
                 if mod.object and obj.parent != mod.object:
-                    print('WARNING:Reparent %s to %s' % (obj.yabee_name, mod.object.yabee_name))
+                    print('WARNING:Reparent %s to %s' % (obj.cabee_name, mod.object.cabee_name))
                     m = Matrix(obj.matrix_world)
                     obj.parent = mod.object
                     obj.matrix_world = m
@@ -1464,13 +1464,13 @@ def generate_shadow_uvs():
     auvs = {}
     for obj in [obj for obj in bpy.context.selected_objects if obj.type == 'MESH']:
         auvs[obj.name] = obj.data.uv_layers.active
-        if 'yabee_shadow' not in obj.data.uv_layers.keys():
-            obj.data.uv_layers.new('yabee_shadow')
+        if 'cabee_shadow' not in obj.data.uv_layers.keys():
+            obj.data.uv_layers.new('cabee_shadow')
         # else:
-        #    obj.data.uv_layers.active = obj.data.uv_layers['yabee_shadow']
-        #    obj.data.uv_layers.active = obj.data.uv_layers['yabee_shadow']
+        #    obj.data.uv_layers.active = obj.data.uv_layers['cabee_shadow']
+        #    obj.data.uv_layers.active = obj.data.uv_layers['cabee_shadow']
     # bpy.ops.object.mode_set.poll()
-    obj.data.uv_layers.active = obj.data.uv_layers['yabee_shadow']
+    obj.data.uv_layers.active = obj.data.uv_layers['cabee_shadow']
     obj.data.update()
     bpy.ops.uv.smart_project(angle_limit = 66, island_margin = 0.03)
     for obj in [obj for obj in bpy.context.selected_objects if obj.type == 'MESH']:
@@ -1518,7 +1518,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
 
     STRF = str_f
     # Prepare copy of the scene.
-    # Sync objects names with custom property "yabee_name" to be able to get basic object name in the copy of the scene.
+    # Sync objects names with custom property "cabee_name" to be able to get basic object name in the copy of the scene.
     # selected_obj = [obj.name for obj in bpy.context.selected_objects if obj.type != 'ARMATURE']
 
     # i'm not sure if objects is ever not None
@@ -1527,15 +1527,15 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
         selected_obj = [obj.name for obj in bpy.context.selected_objects]
 
     for obj in bpy.data.objects:
-        obj.yabee_name = obj.name
+        obj.cabee_name = obj.name
 
     for item in (bpy.data.meshes, bpy.data.textures, bpy.data.curves, bpy.data.shape_keys, bpy.data.images):
         for obj in item:
-            obj.yabee_name = obj.name
+            obj.cabee_name = obj.name
 
     # Looping the node tree to get texture and its name
     for mat in bpy.data.materials:
-        mat.yabee_name = mat.name
+        mat.cabee_name = mat.name
         ms_names = []
         for obj in bpy.data.objects:
             for mat_slot in obj.material_slots:
@@ -1545,14 +1545,14 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
                             ms_names.append(tex.image and tex.image.name or "")
 
     for arm in bpy.data.armatures:
-        arm.yabee_name = arm.name
+        arm.cabee_name = arm.name
         for bone in arm.bones:
-            bone.yabee_name = bone.name
+            bone.cabee_name = bone.name
 
     for obj in bpy.context.scene.objects:
         if obj.type == 'ARMATURE':
             for bone in obj.pose.bones:
-                bone.yabee_name = bone.name
+                bone.cabee_name = bone.name
 
     old_data = {}
     for data in (bpy.data.materials, bpy.data.objects, bpy.data.textures,
@@ -1571,11 +1571,11 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
 
     if USE_LOOP_NORMALS:
         # even obj.data.copy() will not contain loop normals
-        precopy_obj_list = [obj for obj in bpy.context.scene.objects if obj.yabee_name in selected_obj]
+        precopy_obj_list = [obj for obj in bpy.context.scene.objects if obj.cabee_name in selected_obj]
 
     bpy.ops.scene.new(type = 'FULL_COPY')
     try:
-        obj_list = [obj for obj in bpy.context.scene.objects if obj.yabee_name in selected_obj]
+        obj_list = [obj for obj in bpy.context.scene.objects if obj.cabee_name in selected_obj]
         if USE_LOOP_NORMALS:
             for old, new in zip(precopy_obj_list, obj_list):
                 if old.type != "MESH":
@@ -1601,7 +1601,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
                 for face in obj.data.polygons:
                     if len(face.vertices) > 4:
                         obj.modifiers.new('triangulate_for_TBS', 'TRIANGULATE')
-                        print('WARNING:TBS: Triangulate %s to avoid non tris/quads polygons' % obj.yabee_name)
+                        print('WARNING:TBS: Triangulate %s to avoid non tris/quads polygons' % obj.cabee_name)
                         bpy.context.scene.objects.active = obj
                         bpy.ops.object.modifier_apply(modifier = 'triangulate_for_TBS')
                         break
@@ -1624,7 +1624,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
 
         included_armature = []
         for obj in bpy.context.scene.objects:
-            if obj.yabee_name in selected_obj:
+            if obj.cabee_name in selected_obj:
                 for mod in obj.modifiers:
                     if mod and mod.type == 'ARMATURE' \
                             and mod.object not in included_armature \
@@ -1638,10 +1638,12 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
         obj_list += included_armature
         # print("DEBUG: ", obj_list)
         obj_list = [obj for obj in obj_list if obj is not None]
-        print('Objects for export:', [obj.yabee_name for obj in obj_list])
+        print('Objects for export:', [obj.cabee_name for obj in obj_list])
 
         errors += gr.make_hierarchy_from_list(obj_list)
         if not errors:
+            file.write('<?xml version="1.0" encoding="UTF-8"?>\n<CustomEgg>\n')
+
             # gr.print_hierarchy()
             gr.update_joints_data()
 
@@ -1655,7 +1657,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
             if (not ANIM_ONLY) or (not SEPARATE_ANIM_FILE):
                 file = open(FILE_PATH, 'w')
             if not ANIM_ONLY:
-                file.write('<CoordinateSystem> { Z-up } \n')
+                file.write('<CoordinateSystem> value="Z-up" </CoordinateSystem>\n')
                 materials_str, USED_MATERIALS, USED_TEXTURES = get_egg_materials_str(selected_obj)
                 file.write(materials_str)
                 file.write(gr.get_full_egg_str())
@@ -1690,7 +1692,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
             for anim_collector in anim_collectors:
                 if not SEPARATE_ANIM_FILE:
                     if ANIM_ONLY:
-                        file.write('<CoordinateSystem> { Z-up } \n')
+                        file.write('<CoordinateSystem> value="Z-up" </CoordinateSystem>\n')
                     file.write(anim_collector.get_full_egg_str())
                 else:
                     anim_path = FILE_PATH
@@ -1701,10 +1703,12 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
                     a_egg_str = anim_collector.get_full_egg_str()
                     if len(a_egg_str) > 0:
                         a_file = open(anim_path, 'w')
-                        a_file.write('<CoordinateSystem> { Z-up } \n')
+                        a_file.write('<CoordinateSystem> value="Z-up" </CoordinateSystem>\n')
                         a_file.write(anim_collector.get_full_egg_str())
                         a_file.close()
                         fpa.append(anim_path)
+
+            file.write('</CustomEgg>\n')
 
             if not ANIM_ONLY or not SEPARATE_ANIM_FILE:
                 file.close()

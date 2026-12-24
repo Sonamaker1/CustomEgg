@@ -2,7 +2,7 @@ import bpy
 from bpy_extras.io_utils import ExportHelper
 from bpy.props import *
 from bpy.utils import unregister_class
-from .yabee_libs import egg_writer
+from .cabee_libs import egg_writer
 
 bl_info = {
     "name": "Panda3D Egg Exporter (MAYBEE)",
@@ -40,7 +40,7 @@ class EGGAnimationProperty(bpy.types.PropertyGroup):
     fps: IntProperty(name = "FPS", default = 24)
 
     def __get_idx(self):
-        return list(bpy.context.scene.yabee_settings.opt_anim_list.anim_collection).index(self)
+        return list(bpy.context.scene.cabee_settings.opt_anim_list.anim_collection).index(self)
 
     index = property(__get_idx)
 
@@ -57,8 +57,8 @@ class EGGAnimList(bpy.types.PropertyGroup):
         return anim_dict
 
 
-class YABEEProperty(bpy.types.PropertyGroup):
-    """ Main YABEE class for store settings """
+class CABEEProperty(bpy.types.PropertyGroup):
+    """ Main CABEE class for store settings """
     opt_tex_proc: StringProperty(
         name = "Tex. processing",
         description = "Export all textures as MODULATE or bake texture layers",
@@ -161,8 +161,8 @@ class YABEEProperty(bpy.types.PropertyGroup):
 
     def draw(self, layout):
         row = layout.row()
-        row.operator("export.yabee_reset_defaults", icon = "FILE_REFRESH", text = "Reset to defaults")
-        row.operator("export.yabee_help", icon = "URL", text = "Help")
+        row.operator("export.cabee_reset_defaults", icon = "FILE_REFRESH", text = "Reset to defaults")
+        row.operator("export.cabee_help", icon = "URL", text = "Help")
 
         layout.row().label(text = 'Animation:')
         layout.row().prop(self, 'opt_anims_from_actions')
@@ -252,7 +252,7 @@ class YABEEProperty(bpy.types.PropertyGroup):
                 warns.append(('Animation "%s" has same "from" and "to" frames\n' +
                               'Keep in mind that "To frame" value is exclusive.\n' +
                               'It means that in this case your animation contains\n' +
-                              'zero of frames. YABEE will automatically add one frame\n' +
+                              'zero of frames. CABEE will automatically add one frame\n' +
                               'to the "to" value of "%s" animation.') % (name, name))
 
         return warns
@@ -289,9 +289,9 @@ class YABEEProperty(bpy.types.PropertyGroup):
 
 
 # ------------------ Operators ----------------------------------
-class YABEEHelp(bpy.types.Operator):
-    bl_idname = "export.yabee_help"
-    bl_label = "YABEE Help."
+class CABEEHelp(bpy.types.Operator):
+    bl_idname = "export.cabee_help"
+    bl_label = "CABEE Help."
 
     def execute(self, context):
         bpy.ops.wm.url_open("INVOKE_DEFAULT", url = "http://www.panda3d.org/forums/viewtopic.php?t=11441")
@@ -300,11 +300,11 @@ class YABEEHelp(bpy.types.Operator):
 
 class WarnDialog(bpy.types.Operator):
     """ Warning messages operator """
-    bl_idname = "export.yabee_warnings"
-    bl_label = "YABEE Warnings."
+    bl_idname = "export.cabee_warnings"
+    bl_label = "CABEE Warnings."
 
     def draw(self, context):
-        warns = context.scene.yabee_settings.check_warns(context)
+        warns = context.scene.cabee_settings.check_warns(context)
         for warn in warns:
             for n, line in enumerate(warn.splitlines()):
                 if n == 0:
@@ -321,12 +321,12 @@ class WarnDialog(bpy.types.Operator):
 
 
 class ResetDefault(bpy.types.Operator):
-    """ Reset YABEE settings to default operator """
-    bl_idname = "export.yabee_reset_defaults"
-    bl_label = "YABEE reset default settings"
+    """ Reset CABEE settings to default operator """
+    bl_idname = "export.cabee_reset_defaults"
+    bl_label = "CABEE reset default settings"
 
     def execute(self, context):
-        context.scene.yabee_settings.reset_defaults()
+        context.scene.cabee_settings.reset_defaults()
         return {'FINISHED'}
 
 
@@ -336,7 +336,7 @@ class AddAnim(bpy.types.Operator):
     bl_label = "Add EGG animation"
 
     def execute(self, context):
-        prop = context.scene.yabee_settings.opt_anim_list.anim_collection.add()
+        prop = context.scene.cabee_settings.opt_anim_list.anim_collection.add()
         prop.name = 'Anim' + str(prop.index)
         return {'FINISHED'}
 
@@ -347,7 +347,7 @@ class RemoveAnim(bpy.types.Operator):
     bl_label = "Remove EGG animation"
 
     def execute(self, context):
-        anim_settngs = context.scene.yabee_settings.opt_anim_list
+        anim_settngs = context.scene.cabee_settings.opt_anim_list
         anim_settngs.anim_collection.remove(anim_settngs.active_index)
         if len(anim_settngs.anim_collection):
             if anim_settngs.active_index not in [p.index for p in anim_settngs.anim_collection]:
@@ -373,7 +373,7 @@ class ExportPanda3DEGG(bpy.types.Operator, ExportHelper):
     def execute(self, context):
         import importlib
         importlib.reload(egg_writer)
-        sett = context.scene.yabee_settings
+        sett = context.scene.cabee_settings
         errors = egg_writer.write_out(
             self.filepath,
             sett.opt_anim_list.get_anim_dict(),
@@ -407,15 +407,15 @@ class ExportPanda3DEGG(bpy.types.Operator, ExportHelper):
         return {'FINISHED'}
 
     def invoke(self, context, evt):
-        if context.scene.yabee_settings.first_run:
-            context.scene.yabee_settings.reset_defaults()
+        if context.scene.cabee_settings.first_run:
+            context.scene.cabee_settings.reset_defaults()
         return ExportHelper.invoke(self, context, evt)
 
     def draw(self, context):
-        warns = context.scene.yabee_settings.check_warns(context)
+        warns = context.scene.cabee_settings.check_warns(context)
         if warns:
-            self.layout.row().operator('export.yabee_warnings', icon = 'ERROR', text = 'Warning!')
-        context.scene.yabee_settings.draw(self.layout)
+            self.layout.row().operator('export.cabee_warnings', icon = 'ERROR', text = 'Warning!')
+        context.scene.cabee_settings.draw(self.layout)
 
 
 def menu_func_export(self, context):
@@ -426,8 +426,8 @@ classes = (
     EGGBakeProperty,
     EGGAnimationProperty,
     EGGAnimList,
-    YABEEProperty,
-    YABEEHelp,
+    CABEEProperty,
+    CABEEHelp,
     WarnDialog,
     ResetDefault,
     AddAnim,
@@ -441,23 +441,23 @@ def register():
         bpy.utils.register_class(cls)
 
     # Good or bad, but I'll store settings in the scene
-    bpy.types.Scene.yabee_settings = PointerProperty(type = YABEEProperty)
+    bpy.types.Scene.cabee_settings = PointerProperty(type = CABEEProperty)
     # Hack again. I use custom property to be able to get basic object name in the copy of the scene.
-    bpy.types.Object.yabee_name = StringProperty(name = "YABEE_Name", default = "Unknown")
-    bpy.types.Mesh.yabee_name = StringProperty(name = "YABEE_Name", default = "Unknown")
-    bpy.types.Material.yabee_name = StringProperty(name = "YABEE_Name", default = "Unknown")
+    bpy.types.Object.cabee_name = StringProperty(name = "CABEE_Name", default = "Unknown")
+    bpy.types.Mesh.cabee_name = StringProperty(name = "CABEE_Name", default = "Unknown")
+    bpy.types.Material.cabee_name = StringProperty(name = "CABEE_Name", default = "Unknown")
     # Can't directly add property to MaterialTextureSlot ("this type doesn't support IDProperties"),
     # so this stores original names for each embedded texture slot
     # in a string like: "Texture\1Texture2\1..." (see NAME_SEPARATOR)
-    bpy.types.Material.yabee_texture_slots = StringProperty(name = "YABEE_Texture_Slots", default = "Unknown")
-    bpy.types.Texture.yabee_name = StringProperty(name = "YABEE_Name", default = "Unknown")
-    bpy.types.Armature.yabee_name = StringProperty(name = "YABEE_Name", default = "Unknown")
-    bpy.types.Curve.yabee_name = StringProperty(name = "YABEE_Name", default = "Unknown")
-    # bpy.types.ShapeKey.yabee_name = StringProperty(name="YABEE_Name", default="Unknown")
-    bpy.types.Key.yabee_name = StringProperty(name = "YABEE_Name", default = "Unknown")
-    bpy.types.Image.yabee_name = StringProperty(name = "YABEE_Name", default = "Unknown")
-    bpy.types.Bone.yabee_name = StringProperty(name = "YABEE_Name", default = "Unknown")
-    bpy.types.PoseBone.yabee_name = StringProperty(name = "YABEE_Name", default = "Unknown")
+    bpy.types.Material.cabee_texture_slots = StringProperty(name = "CABEE_Texture_Slots", default = "Unknown")
+    bpy.types.Texture.cabee_name = StringProperty(name = "CABEE_Name", default = "Unknown")
+    bpy.types.Armature.cabee_name = StringProperty(name = "CABEE_Name", default = "Unknown")
+    bpy.types.Curve.cabee_name = StringProperty(name = "CABEE_Name", default = "Unknown")
+    # bpy.types.ShapeKey.cabee_name = StringProperty(name="CABEE_Name", default="Unknown")
+    bpy.types.Key.cabee_name = StringProperty(name = "CABEE_Name", default = "Unknown")
+    bpy.types.Image.cabee_name = StringProperty(name = "CABEE_Name", default = "Unknown")
+    bpy.types.Bone.cabee_name = StringProperty(name = "CABEE_Name", default = "Unknown")
+    bpy.types.PoseBone.cabee_name = StringProperty(name = "CABEE_Name", default = "Unknown")
 
     if bpy.app.version < (2, 80):
         bpy.types.INFO_MT_file_export.append(menu_func_export)

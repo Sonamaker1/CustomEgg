@@ -9,7 +9,7 @@ bl_info = {
     "blender": (2, 80, 0),
     "version": (2, 2, 1),
     "location": "File > Import-Export",
-    "description": ("Export to EGGXML: meshes, uvs, materials, textures, "
+    "description": ("Export to XEGGXML: meshes, uvs, materials, textures, "
                     "armatures, animation and curves"),
     # "wiki_url": "http://www.panda3d.org/forums/viewtopic.php?t=11441",
     "category": "Import-Export"
@@ -91,7 +91,7 @@ class CABEEProperty(bpy.types.PropertyGroup):
 
     opt_copy_tex_files: BoolProperty(
         name = "Copy texture files",
-        description = "Copy texture files together with EGG",
+        description = "Copy texture files together with XEGG",
         default = True,
     )
 
@@ -115,7 +115,7 @@ class CABEEProperty(bpy.types.PropertyGroup):
 
     opt_tex_path: StringProperty(
         name = "Tex. path",
-        description = "Path for the copied textures. Relative to the main EGG file dir",
+        description = "Path for the copied textures. Relative to the main XEGG file dir",
         default = './tex',
     )
 
@@ -161,8 +161,8 @@ class CABEEProperty(bpy.types.PropertyGroup):
 
     def draw(self, layout):
         row = layout.row()
-        row.operator("export.cabee_reset_defaults", icon = "FILE_REFRESH", text = "Reset to defaults")
-        row.operator("export.cabee_help", icon = "URL", text = "Help")
+        row.operator("export.xmlcabee_reset_defaults", icon = "FILE_REFRESH", text = "Reset to defaults")
+        row.operator("export.xmlcabee_help", icon = "URL", text = "Help")
 
         layout.row().label(text = 'Animation:')
         layout.row().prop(self, 'opt_anims_from_actions')
@@ -178,8 +178,8 @@ class CABEEProperty(bpy.types.PropertyGroup):
                 rows = 2
             )
             col = row.column(align = True)
-            col.operator("export.egg_anim_add", icon = 'ZOOM_IN', text = "")
-            col.operator("export.egg_anim_remove", icon = 'ZOOM_OUT', text = "")
+            col.operator("export.xmlegg_anim_add", icon = 'ZOOM_IN', text = "")
+            col.operator("export.xmlegg_anim_remove", icon = 'ZOOM_OUT', text = "")
             sett = self.opt_anim_list
             if len(sett.anim_collection):
                 p = sett.anim_collection[sett.active_index]
@@ -252,7 +252,7 @@ class CABEEProperty(bpy.types.PropertyGroup):
                 warns.append(('Animation "%s" has same "from" and "to" frames\n' +
                               'Keep in mind that "To frame" value is exclusive.\n' +
                               'It means that in this case your animation contains\n' +
-                              'zero of frames. CABEE will automatically add one frame\n' +
+                              'zero frames. CABEE will automatically add one frame\n' +
                               'to the "to" value of "%s" animation.') % (name, name))
 
         return warns
@@ -284,13 +284,13 @@ class CABEEProperty(bpy.types.PropertyGroup):
         self.opt_export_pbs = False
         self.opt_force_export_vertex_colors = False
         while self.opt_anim_list.anim_collection[:]:
-            bpy.ops.export.egg_anim_remove('INVOKE_DEFAULT')
+            bpy.ops.export.xmlegg_anim_remove('INVOKE_DEFAULT')
         self.first_run = False
 
 
 # ------------------ Operators ----------------------------------
 class CABEEHelp(bpy.types.Operator):
-    bl_idname = "export.cabee_help"
+    bl_idname = "export.xmlcabee_help"
     bl_label = "CABEE Help."
 
     def execute(self, context):
@@ -300,7 +300,7 @@ class CABEEHelp(bpy.types.Operator):
 
 class CabeeWarnDialog(bpy.types.Operator):
     """ Warning messages operator """
-    bl_idname = "export.cabee_warnings"
+    bl_idname = "export.xmlcabee_warnings"
     bl_label = "CABEE Warnings."
 
     def draw(self, context):
@@ -322,7 +322,7 @@ class CabeeWarnDialog(bpy.types.Operator):
 
 class CabeeResetDefault(bpy.types.Operator):
     """ Reset CABEE settings to default operator """
-    bl_idname = "export.cabee_reset_defaults"
+    bl_idname = "export.xmlcabee_reset_defaults"
     bl_label = "CABEE reset default settings"
 
     def execute(self, context):
@@ -332,8 +332,8 @@ class CabeeResetDefault(bpy.types.Operator):
 
 class CabeeAddAnim(bpy.types.Operator):
     """ Add animation record operator """
-    bl_idname = "export.egg_anim_add"
-    bl_label = "Add EGG animation"
+    bl_idname = "export.xmlegg_anim_add"
+    bl_label = "Add XEGG animation"
 
     def execute(self, context):
         prop = context.scene.cabee_settings.opt_anim_list.anim_collection.add()
@@ -343,8 +343,8 @@ class CabeeAddAnim(bpy.types.Operator):
 
 class CabeeRemoveAnim(bpy.types.Operator):
     """ Remove active animation record operator """
-    bl_idname = "export.egg_anim_remove"
-    bl_label = "Remove EGG animation"
+    bl_idname = "export.xmlegg_anim_remove"
+    bl_label = "Remove XEGG animation"
 
     def execute(self, context):
         anim_settngs = context.scene.cabee_settings.opt_anim_list
@@ -355,10 +355,10 @@ class CabeeRemoveAnim(bpy.types.Operator):
         return {'FINISHED'}
 
 
-class ExportCabeeEGG(bpy.types.Operator, ExportHelper):
-    """ Export selected to the Panda3D EGG format """
-    bl_idname = "export.panda3d_egg"
-    bl_label = "Export to Panda3D EGG"
+class ExportCabeeXEGG(bpy.types.Operator, ExportHelper):
+    """ Export selected to the XEGGXML format """
+    bl_idname = "export.cabee_xegg"
+    bl_label = "Export to XEGGXML"
 
     # ExportHelper mixin class uses this
     filename_ext = ".eggxml"
@@ -414,12 +414,12 @@ class ExportCabeeEGG(bpy.types.Operator, ExportHelper):
     def draw(self, context):
         warns = context.scene.cabee_settings.check_warns(context)
         if warns:
-            self.layout.row().operator('export.cabee_warnings', icon = 'ERROR', text = 'Warning!')
+            self.layout.row().operator('export.xmlcabee_warnings', icon = 'ERROR', text = 'Warning!')
         context.scene.cabee_settings.draw(self.layout)
 
 
 def menu_func_export(self, context):
-    self.layout.operator(ExportCabeeEGG.bl_idname, text = "Cabee (.eggxml)")
+    self.layout.operator(ExportCabeeXEGG.bl_idname, text = "Cabee (.eggxml)")
 
 
 classes = (
@@ -432,7 +432,7 @@ classes = (
     CabeeResetDefault,
     CabeeAddAnim,
     CabeeRemoveAnim,
-    ExportCabeeEGG
+    ExportCabeeXEGG
 )
 
 
@@ -464,7 +464,7 @@ def register():
     else:
         bpy.types.TOPBAR_MT_file_export.append(menu_func_export)
     # Add link for export function to use in another addon
-    __builtins__['p3d_egg_export'] = egg_writer.write_out
+    __builtins__['xegg_export'] = egg_writer.write_out
 
 
 def unregister():
@@ -478,11 +478,11 @@ def unregister():
             unregister_class(cls)
             bpy.types.TOPBAR_MT_file_export.remove(menu_func_export)
 
-    del (__builtins__['p3d_egg_export'])
+    del (__builtins__['xegg_export'])
 
 
 if __name__ == "__main__":
     register()
 
     # test call
-    # bpy.ops.export.panda3d_egg('INVOKE_DEFAULT')
+    # bpy.ops.export.cabee_xegg('INVOKE_DEFAULT')

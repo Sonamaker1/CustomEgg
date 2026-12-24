@@ -1,13 +1,14 @@
-from mathutils import *
+import importlib
+import subprocess
+import sys
 from math import pi
+from traceback import print_exc
+
+from mathutils import *
+
 # from .texture_processor import PbrTextures, TextureBaker
 from .texture_processor import PbrTextures
-
 from .utils import *
-import sys
-import subprocess
-import importlib
-from traceback import print_exc
 
 lib_name = '.'.join(__name__.split('.')[:-1])
 importlib.reload(sys.modules[lib_name + '.texture_processor'])
@@ -29,7 +30,7 @@ PVIEW = True
 EXPORT_PBS = False
 FORCE_EXPORT_VERTEX_COLORS = False
 USE_LOOP_NORMALS = False
-STRF = lambda x: '%.6f' % x
+STRF = lambda x: f'{x:.6f}'
 USED_MATERIALS = set()  # type: set
 USED_TEXTURES = {}  # type: dict
 
@@ -55,29 +56,29 @@ class Group:
             if self.object.type == 'MESH':
                 # We are a mesh with an armature modifier, we shall be considered an actor.
                 if 'ARMATURE' in [m.type for m in self.object.modifiers]:
-                    self._cabee_object = EGGActorObjectData(self.object)
+                    self._cabee_object = XEGGActorObjectData(self.object)
                 else:
-                    self._cabee_object = EGGMeshObjectData(self.object)
+                    self._cabee_object = XEGGMeshObjectData(self.object)
             elif self.object.type == 'CURVE':
-                self._cabee_object = EGGNurbsCurveObjectData(self.object)
+                self._cabee_object = XEGGNurbsCurveObjectData(self.object)
 
             # Does this ever get called, and how?
             elif self.object.type == 'ARMATURE':
                 pass
             else:
-                self._cabee_object = EGGBaseObjectData(self.object)
+                self._cabee_object = XEGGBaseObjectData(self.object)
 
     def update_joints_data(self, actor_data_list=None):
         if actor_data_list is None:
             actor_data_list = []
-            hierarchy_to_list(self, actor_data_list, base_filter = EGGActorObjectData)
+            hierarchy_to_list(self, actor_data_list, base_filter = XEGGActorObjectData)
 
         if not self._cabee_object and self.object and self.object.__class__ == bpy.types.Bone:
             vref = []
             for actor_data in actor_data_list:
-                if self.object.name in actor_data._cabee_object.joint_vtx_ref.keys():
+                if self.object.name in actor_data._cabee_object.joint_vtx_ref:
                     vref.append(actor_data._cabee_object.joint_vtx_ref[self.object.name])
-            self._cabee_object = EGGJointObjectData(self.object, vref, self.arm_owner)
+            self._cabee_object = XEGGJointObjectData(self.object, vref, self.arm_owner)
 
         for child in self.children:
             child.update_joints_data(actor_data_list)
@@ -160,7 +161,7 @@ class Group:
     def get_full_egg_str_arr(self, level=0):
         """
         Create and return representation of the EGG  <Group> with hierarchy, started from self.object.
-        It's start point to generating EGG structure.
+        It is the starting point for generating EGG structures.
 
         @param level: starting indent level.
 
@@ -173,9 +174,9 @@ class Group:
             # Add the header for this container
             # Todo: Support for <Instance>
             if self.object.__class__ == bpy.types.Bone:
-                egg_str.append('%s<Joint> %s {\n' % ('  ' * level, eggSafeName(self.object.cabee_name)))
+                egg_str.append('{}<Joint> {} {{\n'.format('  ' * level, eggSafeName(self.object.cabee_name)))
             else:
-                egg_str.append('%s<Group> %s {\n' % ('  ' * level, eggSafeName(self.object.cabee_name)))
+                egg_str.append('{}<Group> {} {{\n'.format('  ' * level, eggSafeName(self.object.cabee_name)))
 
                 # Are we an actor and is this related to our nodes?
                 if self.object.type == 'ARMATURE' or (
@@ -187,7 +188,7 @@ class Group:
 
             if self._cabee_object:
                 for line in self._cabee_object.get_full_egg_str().splitlines():
-                    egg_str.append('%s%s\n' % ('  ' * (level + 1), line))
+                    egg_str.append('{}{}\n'.format('  ' * (level + 1), line))
 
             for child in self.children:
                 egg_str.append(child.get_full_egg_str(level + 1))
@@ -199,33 +200,33 @@ class Group:
         return egg_str
 
 
-class EGGArmature(Group):
+class XEGGArmature(Group):
     """
-    Representation of the EGG <Joint> hierarchy.
+    Representation of the XEGG <Joint> hierarchy.
     Receives Blender's bones list as obj_list in constructor.
     """
 
     def get_full_egg_str(self, vrefs, arm_owner, level=0):
         """
-        Create and return string representation of the EGG <Joint> with hierarchy.
+        Create and return string representation of the XEGG <Joint> with hierarchy.
 
         @param vrefs: reference of vertices, linked to bones.
         @param arm_owner: Armature object - owner of the bones
         @param level: indent level.
 
-        @return: the EGG string with joints hierarchy
+        @return: the XEGG string with joints hierarchy
         """
         egg_str = ''
 
         if self.object:
-            egg_str += '%s<Joint> %s {\n' % ('  ' * level, eggSafeName(self.object.cabee_name))
+            egg_str += '{}<Joint> {} {{\n'.format('  ' * level, eggSafeName(self.object.cabee_name))
             vref = {}
             if self.object.cabee_name in list(vrefs.keys()):
                 vref = vrefs[self.object.cabee_name]
 
-            joint = EGGJointObjectData(self.object, vref, arm_owner)
+            joint = XEGGJointObjectData(self.object, vref, arm_owner)
             for line in joint.get_full_egg_str().splitlines():
-                egg_str += '%s%s\n' % ('  ' * (level + 1), line)
+                egg_str += '{}{}\n'.format('  ' * (level + 1), line)
             for child in self.children:
                 egg_str += child.get_full_egg_str(vrefs, arm_owner, level + 1)
             egg_str += '%s}\n' % ('  ' * level)
@@ -240,9 +241,9 @@ class EGGArmature(Group):
 # -----------------------------------------------------------------------
 #                           BASE OBJECT
 # -----------------------------------------------------------------------
-class EGGBaseObjectData:
+class XEGGBaseObjectData:
     """
-    Base representation of the EGG object data
+    Base representation of the XEGG object data
     """
 
     def __init__(self, obj):
@@ -254,7 +255,7 @@ class EGGBaseObjectData:
 
     def get_transform_str(self):
         """
-        Return the EGG string representation of object transforms.
+        Return the XEGG string representation of object transforms.
         """
         transform_str = ['<Transform> {\n  <Matrix4> {\n', ]
         for column in self.transform_matrix.col:
@@ -270,7 +271,7 @@ class EGGBaseObjectData:
         return self.get_transform_str() + '\n'
 
 
-class EGGNurbsCurveObjectData(EGGBaseObjectData):
+class XEGGNurbsCurveObjectData(XEGGBaseObjectData):
     """
     Representation of the EGG NURBS Curve
     """
@@ -281,7 +282,7 @@ class EGGNurbsCurveObjectData(EGGBaseObjectData):
         for spline in self.obj_ref.data.splines:
             for vtx in spline.points:
                 co = self.obj_ref.matrix_world @ vtx.co
-                fixed_co = tuple(map(lambda x: x * co[3], co[:3])) + (co[3],)
+                fixed_co = tuple(x * co[3] for x in co[:3]) + (co[3],)
                 vertices.append('<Vertex> %i {\n  %s\n}\n' % (idx, ' '.join(map(STRF, fixed_co))))
                 idx += 1
         return vertices
@@ -336,7 +337,7 @@ class EGGNurbsCurveObjectData(EGGBaseObjectData):
         return self.get_transform_str() + self.get_vtx_pool_str() + self.get_curves_str()
 
 
-class EGGJointObjectData(EGGBaseObjectData):
+class XEGGJointObjectData(XEGGBaseObjectData):
     """
     Representation of the EGG <Joint> data
     """
@@ -365,7 +366,7 @@ class EGGJointObjectData(EGGBaseObjectData):
             for vpool, data in meshes.items():
                 weightgroups = {}
                 for idx, weight in data:
-                    weight_str = '%f' % weight
+                    weight_str = f'{weight:f}'
                     if weight_str not in list(weightgroups.keys()):
                         weightgroups[weight_str] = []
                     weightgroups[weight_str].append(idx)
@@ -386,13 +387,13 @@ class EGGJointObjectData(EGGBaseObjectData):
 # -----------------------------------------------------------------------
 #                           MESH OBJECT
 # -----------------------------------------------------------------------
-class EGGMeshObjectData(EGGBaseObjectData):
+class XEGGMeshObjectData(XEGGBaseObjectData):
     """
-    EGG data representation of the mesh object
+    XEGG data representation of the mesh object
     """
 
     def __init__(self, obj):
-        EGGBaseObjectData.__init__(self, obj)
+        XEGGBaseObjectData.__init__(self, obj)
         self.poly_vtx_ref = self.pre_convert_poly_vtx_ref()
         self.smooth_vtx_list = self.get_smooth_vtx_list()
         self.colors_vtx_ref = self.pre_convert_vtx_color()
@@ -679,7 +680,7 @@ class EGGMeshObjectData(EGGBaseObjectData):
         for face in self.obj_ref.data.polygons:
             for vertex in face.vertices:
                 # vertex - Blender inner vertex index
-                # idx - Vertex index for the EGG
+                # idx - Vertex index for the XEGG
                 attributes = []
                 xyz(vertex, attributes)
                 dxyz(vertex, attributes)
@@ -736,7 +737,7 @@ class EGGMeshObjectData(EGGBaseObjectData):
                                 # if the link connects to the Principled BSDF node
                                 # and it connects to one of our known sockets...
                                 if link.to_node.name == "Principled BSDF":
-                                    if link.to_socket.name in nodeNames.keys():
+                                    if link.to_socket.name in nodeNames:
                                         textureNode = link.from_node
                                         # we have to find the texture name here.
                                         nodeNames[link.to_socket.name] = textureNode.name
@@ -755,7 +756,7 @@ class EGGMeshObjectData(EGGBaseObjectData):
                         if tex_name in USED_TEXTURES:
                             # Make sure that  we'll have this texture in header
                             # todo:add this back once empties are added for PBR nodes
-                            attributes.append('<TRef> { %s }' % eggSafeName(tex_name))
+                            attributes.append(f'<TRef> {{ {eggSafeName(tex_name)} }}')
 
                 else:
                     if self.obj_ref.data.uv_layers and material.use_nodes:
@@ -886,13 +887,13 @@ class EGGMeshObjectData(EGGBaseObjectData):
 #                           ACTOR OBJECT
 # -----------------------------------------------------------------------
 
-class EGGActorObjectData(EGGMeshObjectData):
+class XEGGActorObjectData(XEGGMeshObjectData):
     """
     Representation of the EGG animated object data
     """
 
     def __init__(self, obj):
-        EGGMeshObjectData.__init__(self, obj)
+        XEGGMeshObjectData.__init__(self, obj)
         self.joint_vtx_ref = self.pre_convert_joint_vtx_ref()
 
     def pre_convert_joint_vtx_ref(self):
@@ -929,13 +930,13 @@ class EGGActorObjectData(EGGMeshObjectData):
         for mod in self.obj_ref.modifiers:
             if mod.type != 'ARMATURE':
                 continue
-            armature = EGGArmature(None)
+            armature = XEGGArmature(None)
             armature.make_hierarchy_from_list(mod.object.data.bones)
             joints_str += armature.get_full_egg_str(self.joint_vtx_ref, mod.object, -1)
         return joints_str
 
 
-class EGGAnimJoint(Group):
+class XEGGAnimJoint(Group):
     """
     Representation of the <Joint> animation data.
     Has the same hierarchy as the character's skeleton.
@@ -1041,7 +1042,7 @@ class AnimCollector:
                 elif obj.type == 'ARMATURE':
                     if action and obj.animation_data:
                         obj.animation_data.action = action
-                    self.bone_groups[obj.cabee_name] = EGGAnimJoint(None)
+                    self.bone_groups[obj.cabee_name] = XEGGAnimJoint(None)
                     self.bone_groups[obj.cabee_name].make_hierarchy_from_list(obj.data.bones)
                     if obj.cabee_name not in list(self.obj_anim_ref.keys()):
                         self.obj_anim_ref[obj.cabee_name] = {}
@@ -1642,7 +1643,6 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
 
         errors += gr.make_hierarchy_from_list(obj_list)
         if not errors:
-            file.write('<?xml version="1.0" encoding="UTF-8"?>\n<CustomEgg>\n')
 
             # gr.print_hierarchy()
             gr.update_joints_data()
@@ -1653,10 +1653,11 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
                 os.makedirs(fdir)
 
             # === write egg data ===
-            print('WRITE main EGG to %s' % os.path.abspath(FILE_PATH))
+            print('WRITE main XEGG to %s' % os.path.abspath(FILE_PATH))
             if (not ANIM_ONLY) or (not SEPARATE_ANIM_FILE):
                 file = open(FILE_PATH, 'w')
             if not ANIM_ONLY:
+                file.write('<?xml version="1.0" encoding="UTF-8"?>\n<CustomEgg>\n')
                 file.write('<CoordinateSystem> value="Z-up" </CoordinateSystem>\n')
                 materials_str, USED_MATERIALS, USED_TEXTURES = get_egg_materials_str(selected_obj)
                 file.write(materials_str)
@@ -1691,35 +1692,33 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
             fpa = []
             for anim_collector in anim_collectors:
                 if not SEPARATE_ANIM_FILE:
+                    file.write('<?xml version="1.0" encoding="UTF-8"?>\n<CustomEgg>\n')
                     if ANIM_ONLY:
                         file.write('<CoordinateSystem> value="Z-up" </CoordinateSystem>\n')
                     file.write(anim_collector.get_full_egg_str())
+                    file.write('</CustomEgg>\n')
+
                 else:
                     anim_path = FILE_PATH
-                    if anim_path[-4:].upper() == '.EGG':
+                    if anim_path[-4:].upper() == '.EGGXML':
                         anim_path = anim_path[:-4] + '-' + anim_collector.name + anim_path[-4:]
                     else:
-                        anim_path = anim_path + '-' + anim_collector.name + '.egg'
+                        anim_path = anim_path + '-' + anim_collector.name + '.eggxml'
                     a_egg_str = anim_collector.get_full_egg_str()
                     if len(a_egg_str) > 0:
                         a_file = open(anim_path, 'w')
+                        a_file.write('<?xml version="1.0" encoding="UTF-8"?>\n<CustomEgg>\n')
                         a_file.write('<CoordinateSystem> value="Z-up" </CoordinateSystem>\n')
                         a_file.write(anim_collector.get_full_egg_str())
+                        a_file.write('</CustomEgg>\n')
                         a_file.close()
                         fpa.append(anim_path)
 
-            file.write('</CustomEgg>\n')
+
 
             if not ANIM_ONLY or not SEPARATE_ANIM_FILE:
                 file.close()
 
-            if CALC_TBS == 'PANDA':
-                try:
-                    fp = os.path.abspath(FILE_PATH)
-                    for line in os.popen('egg-trans -tbnall -ps keep -o "%s" "%s"' % (fp, fp)).readlines():
-                        print(line)
-                except:
-                    print('ERROR: Can\'t calculate TBS through panda\'s egg-trans')
             if PVIEW:
                 try:
                     fp = os.path.abspath(FILE_PATH)

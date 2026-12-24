@@ -4,7 +4,7 @@ import sys
 
 # -------------- Change this to setup parameters -----------------------
 # file name to write
-FILE_PATH = './exp_test/test.egg'
+FILE_PATH = './exp_test/test.eggxml'
 
 # { 'animation_name' : (start_frame, end_frame, frame_rate) }
 ANIMATIONS = {
@@ -19,7 +19,7 @@ EXPORT_UV_IMAGE_AS_TEXTURE = False
 # 'True' to copy texture images together with main.egg
 COPY_TEX_FILES = True
 
-# Path for the copied textures. Relative to the main EGG file dir.
+# Path for the copied textures. Relative to the main XEGG file dir.
 # For example if main file path is '/home/username/test/test.egg',
 # texture path is './tex', then the actual texture path is
 # '/home/username/test/tex'

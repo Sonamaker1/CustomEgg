@@ -1317,7 +1317,7 @@ def get_egg_materials_str(object_names=None):
         used_textures.update(tb.bake(BAKE_LAYERS))"""
 
     for name, params in used_textures.items():
-        mat_str += f'<Texture>{eggSafeName(name)}</Texture>\n'
+        mat_str += f'<Texture>{eggSafeName(name)}\n'
         mat_str += f'<TexturePath>{convertFileNameToPanda(params['path'])}</TexturePath>\n'
         
         for scalar in params['scalars']:

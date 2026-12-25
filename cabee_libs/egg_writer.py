@@ -193,7 +193,7 @@ class Group:
             for child in self.children:
                 egg_str.append(child.get_full_egg_str(level + 1))
 
-            egg_str.append('%s}\n' % ('  ' * level))
+            egg_str.append('%s</Group>\n' % ('  ' * level))
         else:
             for child in self.children:
                 egg_str.append(child.get_full_egg_str(level + 1))
@@ -257,14 +257,14 @@ class XEGGBaseObjectData:
         """
         Return the XEGG string representation of object transforms.
         """
-        transform_str = ['<Transform> {\n  <Matrix4> {\n', ]
+        transform_str = ['<Transform>\n  <Matrix4>\n', ]
         for column in self.transform_matrix.col:
-            transform_str.append('    ')
+            transform_str.append('    <Row>')
             for row in column[:]:
                 # transform_str += [STRF( row ), ' ']
-                transform_str += [str(row), ' ']
-            transform_str.append('\n')
-        transform_str.append('  }\n}\n')
+                transform_str += ['<Col>', str(row), '</Col>']
+            transform_str.append('</Row>\n')
+        transform_str.append('  </Matrix4>\n</Transform>\n')
         return ''.join(transform_str)
 
     def get_full_egg_str(self):
@@ -587,7 +587,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
             no = self.obj_ref.matrix_world.to_euler().to_matrix() @ self.obj_ref.data.vertices[v].normal
             # no = self.obj_ref.data.vertices[v].normal
             # no = self.obj_ref.data.loops[idx].normal
-            attributes.append('<Normal>{:f},{:f},{:f}</Normal>'.format(*no[:]))
+            attributes.append('<Normal><X>{:f}</X> <Y>{:f}</Y> <Z>{:f}</Z></Normal>'.format(*no[:]))
 
         return attributes
 
@@ -604,7 +604,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         if idx in self.smooth_vtx_list:
             no = self.obj_ref.matrix_world.to_euler().to_matrix() @ self.obj_ref.data.loops[
                 self.map_vertex_to_loop[v]].normal
-            attributes.append('  <Normal>{:f},{:f},{:f}</Normal>'.format(*no[:]))
+            attributes.append('  <Normal><X>{:f}</X> <Y>{:f}</Y> <Z>{:f}</Z></Normal>'.format(*no[:]))
         return attributes
 
     def collect_vtx_rgba(self, vidx, face, attributes):
@@ -614,11 +614,11 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 mat = self.obj_ref.data.materials[face.material_index]
                 if FORCE_EXPORT_VERTEX_COLORS or mat:
                     vcolors = self.colors_vtx_ref[vidx]
-                    attributes.append('  <RGBA>{:f},{:f},{:f},{:f}</RGBA>'.format(*vcolors[:]))
+                    attributes.append('  <RGBA><R>{:f}</R><G>{:f}</G><B>{:f}</B><A>{:f}</A></RGBA>'.format(*vcolors[:]))
             else:
                 # Write out vertex colors if no material applied
                 vcolors = self.colors_vtx_ref[vidx]
-                attributes.append('  <RGBA>{:f},{:f},{:f},{:f}</RGBA>'.format(*vcolors[:]))
+                attributes.append('  <RGBA><R>{:f}</R><G>{:f}</G><B>{:f}</B><A>{:f}</A></RGBA>'.format(*vcolors[:]))
         else:
             # if material has no texture:
             for mat in self.obj_ref.data.materials:
@@ -628,7 +628,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 if nodeTree and nodeTree.nodes:
                     for pandaShaderNode in nodeTree.links:
                         if pandaShaderNode.to_node.name == "Material Output":
-                            attributes.append('  <RGBA>1,1,1,1</RGBA>')
+                            attributes.append('  <RGBA><R>1</R><G>1</G><B>1</B><A>1</A></RGBA>')
         return attributes
 
     def collect_vtx_uv(self, vidx, ividx, attributes):
@@ -685,7 +685,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 rgba(idx, face, attributes)
                 uv(vertex, idx, attributes)
                 str_attr = '\n'.join(attributes)
-                vtx = f'\n<Vertex index="{idx}">{str_attr}\n</Vertex>\n'
+                vtx = f'<Vertex index="{idx}">{str_attr}\n</Vertex>\n'
                 vertices.append(vtx)
                 idx += 1
         return vertices
@@ -776,7 +776,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         if face.material_index < len(self.obj_ref.data.materials):
             mat = self.obj_ref.data.materials[face.material_index]
             if mat:
-                attributes.append(f'<MRef material="{eggSafeName(mat.cabee_name)}">')
+                attributes.append(f'<MRef>{eggSafeName(mat.cabee_name)}</MRef>')
         return attributes
 
     def collect_poly_normal(self, face, attributes):
@@ -790,7 +790,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         """
         # normalized normal
         no = self.obj_ref.matrix_world.to_euler().to_matrix() @ face.normal
-        attributes.append('<Normal>{:f},{:f},{:f}</Normal>'.format(*no[:]))
+        attributes.append('<Normal><X>{:f}</X> <Y>{:f}</Y> <Z>{:f}</Z></Normal>'.format(*no[:]))
         return attributes
 
     def collect_poly_rgba(self, face, attributes):
@@ -825,8 +825,8 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
 
         @return: list of polygon's attributes.
         """
-        vref = ','.join(map(str, self.poly_vtx_ref[face.index]))
-        attributes.append(f'<VertexRef>{vref}</VertexRef>\n  <Ref group="{eggSafeName(self.obj_ref.cabee_name)}"></Ref>')
+        vref = '</vert><vert>'.join(map(str, self.poly_vtx_ref[face.index]))
+        attributes.append(f'<VertexRef><vert>{vref}</vert></VertexRef>\n  <Ref>{eggSafeName(self.obj_ref.cabee_name)}</Ref>')
         return attributes
 
     def collect_polygons(self):
@@ -1206,7 +1206,7 @@ def get_egg_materials_str(object_names=None):
     containsPBRNodes = False
     for m_idx in used_materials:
         mat = bpy.data.materials[m_idx]
-        mat_str += f'<Material name={eggSafeName(mat.cabee_name)}>\n'
+        mat_str += f'  <Material name="{eggSafeName(mat.cabee_name)}">\n'
         # MARK
 
         matIsFancyPBRNode = False
@@ -1232,15 +1232,15 @@ def get_egg_materials_str(object_names=None):
                 base_b = basecol[2]
                 base_a = basecol[3]
 
-                mat_str += f'  <baser>{STRF(base_r)}</baser>\n'
-                mat_str += f'  <baseg>{STRF(base_g)}</baseg>\n'
-                mat_str += f'  <baseb>{STRF(base_b)}</baseb>\n'
-                mat_str += f'  <basea>{STRF(base_a)}</basea>\n'
+                mat_str += f'    <baser>{STRF(base_r)}</baser>\n'
+                mat_str += f'    <baseg>{STRF(base_g)}</baseg>\n'
+                mat_str += f'    <baseb>{STRF(base_b)}</baseb>\n'
+                mat_str += f'    <basea>{STRF(base_a)}</basea>\n'
 
                 # ("DEFAULT", "EMISSIVE", "CLEARCOAT", "TRANSPARENT","SKIN", "FOLIAGE")
-                mat_str += f'  <roughness>{STRF(roughness)}</roughness>\n'
-                mat_str += f'  <metallic>{STRF(metallic)}</metallic>\n'
-                mat_str += f'  <local>{STRF(0.0)}</local>\n'
+                mat_str += f'    <roughness>{STRF(roughness)}</roughness>\n'
+                mat_str += f'    <metallic>{STRF(metallic)}</metallic>\n'
+                mat_str += f'    <local>{STRF(0.0)}</local>\n'
 
             elif nodeTree.links[0].to_node.name == 'Material Output':
                 print(f"INFO: {nodeTree.links[0].to_node.name} is using for!"),
@@ -1258,15 +1258,15 @@ def get_egg_materials_str(object_names=None):
                             base_b = basecol[2]
                             base_a = basecol[3]
 
-                            mat_str += f'  <baser>{STRF(base_r)}</baser>\n'
-                            mat_str += f'  <baseg>{STRF(base_g)}</baseg>\n'
-                            mat_str += f'  <baseb>{STRF(base_b)}</baseb>\n'
-                            mat_str += f'  <basea>{STRF(base_a)}</basea>\n'
+                            mat_str += f'    <baser>{STRF(base_r)}</baser>\n'
+                            mat_str += f'    <baseg>{STRF(base_g)}</baseg>\n'
+                            mat_str += f'    <baseb>{STRF(base_b)}</baseb>\n'
+                            mat_str += f'    <basea>{STRF(base_a)}</basea>\n'
 
                             # ("DEFAULT", "EMISSIVE", "CLEARCOAT", "TRANSPARENT","SKIN", "FOLIAGE")
-                            mat_str += f'  <roughness>{STRF(roughness)}</roughness>\n'
-                            mat_str += f'  <metallic>{STRF(metallic)}</metallic>\n'
-                            mat_str += f'  <local>{STRF(0.0)}</local>\n'
+                            mat_str += f'    <roughness>{STRF(roughness)}</roughness>\n'
+                            mat_str += f'    <metallic>{STRF(metallic)}</metallic>\n'
+                            mat_str += f'    <local>{STRF(0.0)}</local>\n'
 
         if matIsFancyPBRNode is False:
             print("INFO: Non-Shader Mode is using for!")
@@ -1282,22 +1282,22 @@ def get_egg_materials_str(object_names=None):
                         base_b = basecol[2]
                         # diff_a = diffcol[3]
 
-                        mat_str += f'  <baser>{STRF(base_r)}</baser>\n'
-                        mat_str += f'  <baseg>{STRF(base_g)}</baseg>\n'
-                        mat_str += f'  <baseb>{STRF(base_b)}</baseb>\n'
+                        mat_str += f'    <baser>{STRF(base_r)}</baser>\n'
+                        mat_str += f'    <baseg>{STRF(base_g)}</baseg>\n'
+                        mat_str += f'    <baseb>{STRF(base_b)}</baseb>\n'
                         # mat_str += '  <Scalar> basea { %s }\n' % STRF(base_a)
 
                         # ("DEFAULT", "EMISSIVE", "CLEARCOAT", "TRANSPARENT","SKIN", "FOLIAGE")
-                        mat_str += f'  <roughness>{STRF(mat.roughness)}</roughness>\n'
-                        mat_str += f'  <metallic>{STRF(mat.metallic)}</metallic>\n'
-                        mat_str += f'  <local>{STRF(0.0)}</local>\n'
+                        mat_str += f'    <roughness>{STRF(mat.roughness)}</roughness>\n'
+                        mat_str += f'    <metallic>{STRF(mat.metallic)}</metallic>\n'
+                        mat_str += f'    <local>{STRF(0.0)}</local>\n'
 
         if TEXTURE_PROCESSOR == 'BAKE' and mat.use_nodes:
-            mat_str += '  <diffr>1.0</diffr>\n'
-            mat_str += '  <diffg>1.0</diffg>\n'
-            mat_str += '  <diffb>1.0</diffb>\n'
+            mat_str += '    <diffr>1.0</diffr>\n'
+            mat_str += '    <diffg>1.0</diffg>\n'
+            mat_str += '    <diffb>1.0</diffb>\n'
 
-        mat_str += '</Material>\n\n'
+        mat_str += '  </Material>\n\n'
 
     used_textures = {}
 
@@ -1317,19 +1317,18 @@ def get_egg_materials_str(object_names=None):
         used_textures.update(tb.bake(BAKE_LAYERS))"""
 
     for name, params in used_textures.items():
-        mat_str += f'<Texture> {eggSafeName(name)} {{\n'
-        mat_str += '  "' + convertFileNameToPanda(params['path']) + '"\n'
-
+        mat_str += f'<Texture>{eggSafeName(name)}</Texture>\n'
+        mat_str += f'<TexturePath>{convertFileNameToPanda(params['path'])}</TexturePath>\n'
+        
         for scalar in params['scalars']:
-            mat_str += ('  <Scalar> {} {{ {} }}\n'.format(*scalar))
-
+            mat_str += ('  <{}>{}</>\n'.format(*scalar))
         if 'transform' in params and len(params['transform']) > 0:
-            mat_str += '  <Transform> {\n'
+            mat_str += '  <Transform>\n'
             for ttype, transform in params['transform']:
                 transform = ' '.join(map(str, transform))
-                mat_str += f'    <{ttype}> {{ {transform} }}\n'
-            mat_str += '  }\n'
-        mat_str += '}\n\n'
+                mat_str += f'    <{ttype}> "{transform}"\n    <{ttype}>\n'
+            mat_str += '  </Transform>\n'
+        mat_str += '</Texture>\n\n'
     return mat_str, used_materials, used_textures
 
 
@@ -1649,7 +1648,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
                 file = open(FILE_PATH, 'w')
             if not ANIM_ONLY:
                 file.write('<?xml version="1.0" encoding="UTF-8"?>\n<CustomEgg>\n')
-                file.write('<CoordinateSystem value="Z-up">\n')
+                file.write('  <CoordinateSystem>Z-up</CoordinateSystem>\n')
                 materials_str, USED_MATERIALS, USED_TEXTURES = get_egg_materials_str(selected_obj)
                 file.write(materials_str)
                 file.write(gr.get_full_egg_str())
@@ -1685,7 +1684,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
                 if not SEPARATE_ANIM_FILE:
                     file.write('<?xml version="1.0" encoding="UTF-8"?>\n<CustomEgg>\n')
                     if ANIM_ONLY:
-                        file.write('<CoordinateSystem value="Z-up">\n')
+                        file.write('  <CoordinateSystem>Z-up</CoordinateSystem>\n')
                     file.write(anim_collector.get_full_egg_str())
                     file.write('</CustomEgg>\n')
 
@@ -1699,7 +1698,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
                     if len(a_egg_str) > 0:
                         a_file = open(anim_path, 'w')
                         a_file.write('<?xml version="1.0" encoding="UTF-8"?>\n<CustomEgg>\n')
-                        a_file.write('<CoordinateSystem value="Z-up">\n')
+                        a_file.write('  <CoordinateSystem>Z-up</CoordinateSystem>\n')
                         a_file.write(anim_collector.get_full_egg_str())
                         a_file.write('</CustomEgg>\n')
                         a_file.close()

@@ -1321,7 +1321,7 @@ def get_egg_materials_str(object_names=None):
         mat_str += f'<TexturePath>{convertFileNameToPanda(params['path'])}</TexturePath>\n'
         
         for scalar in params['scalars']:
-            mat_str += ('  <{} value="{}">\n'.format(*scalar))
+            mat_str += (f'  <{scalar[0]}>{scalar[1]}</{scalar[0]}>\n')
         if 'transform' in params and len(params['transform']) > 0:
             mat_str += '  <Transform>\n'
             for ttype, transform in params['transform']:

@@ -1111,10 +1111,10 @@ class AnimCollector:
         if 'morph' in list(data.keys()):
             morph_str += '<Table> morph {\n'
             for key, anim_vals in data['morph'].items():
-                morph_str += f'  <S$Anim> {eggSafeName(key)} {{\n'
-                morph_str += f'    <Scalar> fps {{ {self.framerate} }}\n'
-                morph_str += '    <V> {{ {} }}\n'.format(' '.join(map(STRF, anim_vals)))
-                morph_str += '  }\n'
+                morph_str += f'  <SAnim name="{eggSafeName(key)}">\n'
+                morph_str += f'    <fps>{self.framerate}</fps>\n'
+                morph_str +=  '    <V>{}</V>\n'.format(' '.join(map(STRF, anim_vals)))
+                morph_str +=  '  </SAnim>\n'
             morph_str += '}\n'
         return morph_str
 
@@ -1139,7 +1139,7 @@ class AnimCollector:
         """
         egg_str = ''
         if self.obj_anim_ref:
-            egg_str += '<Table> {\n'
+            egg_str += '<Table>\n'
             for obj_name in self.obj_anim_ref:
                 cabee_obj_name = bpy.data.objects[obj_name].cabee_name
                 if self.name:
@@ -1148,9 +1148,9 @@ class AnimCollector:
                     anim_name = obj_name
 
                 if SEPARATE_ANIM_FILE or ANIM_ONLY:
-                    egg_str += f'  <Bundle> {eggSafeName(cabee_obj_name)} {{\n'
+                    egg_str += f'  <Bundle name="{eggSafeName(cabee_obj_name)}">\n'
                 else:
-                    egg_str += f'  <Bundle> {eggSafeName(anim_name)} {{\n'
+                    egg_str += f'  <Bundle name="{eggSafeName(anim_name)}">\n'
 
                 for line in self.get_skeleton_anim_str(obj_name).splitlines():
                     egg_str += f'    {line}\n'
@@ -1321,7 +1321,7 @@ def get_egg_materials_str(object_names=None):
         mat_str += f'<TexturePath>{convertFileNameToPanda(params['path'])}</TexturePath>\n'
         
         for scalar in params['scalars']:
-            mat_str += ('  <{}>{}</>\n'.format(*scalar))
+            mat_str += ('  <{} value="{}">\n'.format(*scalar))
         if 'transform' in params and len(params['transform']) > 0:
             mat_str += '  <Transform>\n'
             for ttype, transform in params['transform']:

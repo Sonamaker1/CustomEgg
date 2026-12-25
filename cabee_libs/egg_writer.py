@@ -174,9 +174,9 @@ class Group:
             # Add the header for this container
             # Todo: Support for <Instance>
             if self.object.__class__ == bpy.types.Bone:
-                egg_str.append('{}<Joint> {} {{\n'.format('  ' * level, eggSafeName(self.object.cabee_name)))
+                egg_str.append('{}<Joint name="{}">\n'.format('  ' * level, eggSafeName(self.object.cabee_name)))
             else:
-                egg_str.append('{}<Group> {} {{\n'.format('  ' * level, eggSafeName(self.object.cabee_name)))
+                egg_str.append('{}<Group name="{}">\n'.format('  ' * level, eggSafeName(self.object.cabee_name)))
 
                 # Are we an actor and is this related to our nodes?
                 if self.object.type == 'ARMATURE' or (
@@ -184,7 +184,7 @@ class Group:
                         self.object.data.shape_keys and
                         len(self.object.data.shape_keys.key_blocks) > 1)
                 ):
-                    egg_str.append('%s<Dart> { 1 }\n' % ('  ' * (level + 1)))
+                    egg_str.append('%s<Dart>1</Dart>\n' % ('  ' * (level + 1)))
 
             if self._cabee_object:
                 for line in self._cabee_object.get_full_egg_str().splitlines():
@@ -219,7 +219,7 @@ class XEGGArmature(Group):
         egg_str = ''
 
         if self.object:
-            egg_str += '{}<Joint> {} {{\n'.format('  ' * level, eggSafeName(self.object.cabee_name))
+            egg_str += '{}<Joint name="{}">\n'.format('  ' * level, eggSafeName(self.object.cabee_name))
             vref = {}
             if self.object.cabee_name in list(vrefs.keys()):
                 vref = vrefs[self.object.cabee_name]
@@ -283,7 +283,7 @@ class XEGGNurbsCurveObjectData(XEGGBaseObjectData):
             for vtx in spline.points:
                 co = self.obj_ref.matrix_world @ vtx.co
                 fixed_co = tuple(x * co[3] for x in co[:3]) + (co[3],)
-                vertices.append('<Vertex> {} {{ {} }}\n'.format(idx, ' '.join(map(STRF, fixed_co))))
+                vertices.append('<Vertex index={}>{}</Vertex>\n'.format(idx, ','.join(map(STRF, fixed_co))))
                 idx += 1
         return vertices
 
@@ -294,7 +294,7 @@ class XEGGNurbsCurveObjectData(XEGGBaseObjectData):
         vtx_pool = ''
         vertices = self.collect_vertices()
         if vertices:
-            vtx_pool = f'<VertexPool> {eggSafeName(self.obj_ref.cabee_name)} {{\n'
+            vtx_pool = f'<VertexPool name="{eggSafeName(self.obj_ref.cabee_name)}">\n'
             for vtx_str in vertices:
                 for line in vtx_str.splitlines():
                     vtx_pool += '  ' + line + '\n'
@@ -552,7 +552,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         """
         # get coords relative to itself?
         co = self.obj_ref.matrix_world @ self.obj_ref.data.vertices[vidx].co
-        attributes.append('{:f} {:f} {:f}'.format(*co[:]))
+        attributes.append('\n  <X>{:f}</X> <Y>{:f}</Y> <Z>{:f}</Z>'.format(*co[:]))
         return attributes
 
     def collect_vtx_dxyz(self, vidx, attributes):
@@ -570,7 +570,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 vtx = self.obj_ref.data.vertices[vidx]
                 co = key.data[vidx].co @ self.obj_ref.matrix_world - vtx.co @ self.obj_ref.matrix_world
                 if co.length > 0.000001:
-                    attributes.append(f'<Dxyz> {eggSafeName(key.name)} {{ {co[0]:f} {co[1]:f} {co[2]:f} }}\n')
+                    attributes.append(f'<Dxyz name="{eggSafeName(key.name)}">{co[0]:f},{co[1]:f},{co[2]:f}\n')
         return attributes
 
     def collect_vtx_normal(self, v, idx, attributes):
@@ -587,7 +587,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
             no = self.obj_ref.matrix_world.to_euler().to_matrix() @ self.obj_ref.data.vertices[v].normal
             # no = self.obj_ref.data.vertices[v].normal
             # no = self.obj_ref.data.loops[idx].normal
-            attributes.append('<Normal> {{ {:f} {:f} {:f} }}'.format(*no[:]))
+            attributes.append('<Normal>{:f},{:f},{:f}</Normal>'.format(*no[:]))
 
         return attributes
 
@@ -604,7 +604,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         if idx in self.smooth_vtx_list:
             no = self.obj_ref.matrix_world.to_euler().to_matrix() @ self.obj_ref.data.loops[
                 self.map_vertex_to_loop[v]].normal
-            attributes.append('  <Normal> {{ {:f} {:f} {:f} }}'.format(*no[:]))
+            attributes.append('  <Normal>{:f},{:f},{:f}</Normal>'.format(*no[:]))
         return attributes
 
     def collect_vtx_rgba(self, vidx, face, attributes):
@@ -614,11 +614,11 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 mat = self.obj_ref.data.materials[face.material_index]
                 if FORCE_EXPORT_VERTEX_COLORS or mat:
                     vcolors = self.colors_vtx_ref[vidx]
-                    attributes.append('  <RGBA> {{ {:f} {:f} {:f} {:f} }}'.format(*vcolors[:]))
+                    attributes.append('  <RGBA>{:f},{:f},{:f},{:f}</RGBA>'.format(*vcolors[:]))
             else:
                 # Write out vertex colors if no material applied
                 vcolors = self.colors_vtx_ref[vidx]
-                attributes.append('  <RGBA> {{ {:f} {:f} {:f} {:f} }}'.format(*vcolors[:]))
+                attributes.append('  <RGBA>{:f},{:f},{:f},{:f}</RGBA>'.format(*vcolors[:]))
         else:
             # if material has no texture:
             for mat in self.obj_ref.data.materials:
@@ -628,7 +628,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 if nodeTree and nodeTree.nodes:
                     for pandaShaderNode in nodeTree.links:
                         if pandaShaderNode.to_node.name == "Material Output":
-                            attributes.append('  <RGBA> { 1 1 1 1 }')
+                            attributes.append('  <RGBA>1,1,1,1</RGBA>')
         return attributes
 
     def collect_vtx_uv(self, vidx, ividx, attributes):
@@ -647,9 +647,9 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 name = ''
             tbs = ''
             if self.tangent_layers:
-                tbs = '\n    <Tangent> {{{:f} {:f} {:f}}}\n    <Binormal> {{{:f} {:f} {:f}}}'.format(*self.tangent_layers[i][ividx])
+                tbs = '\n    <Tangent>{:f},{:f},{:f}</Tangent>\n    <Binormal>{:f},{:f},{:f}</Binormal>'.format(*self.tangent_layers[i][ividx])
 
-            uv_str = f'  <UV> {eggSafeName(name)} {{\n    {data[ividx][0]:f} {data[ividx][1]:f} {tbs}\n  }}'
+            uv_str = f'  <UV name="{eggSafeName(name)}"><U>{data[ividx][0]:f}</U><V>{data[ividx][1]:f}{tbs}</V></UV>'
             attributes.append(uv_str)
 
         return attributes
@@ -685,7 +685,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 rgba(idx, face, attributes)
                 uv(vertex, idx, attributes)
                 str_attr = '\n'.join(attributes)
-                vtx = f'\n<Vertex> {idx} {{ {str_attr} }}\n'
+                vtx = f'\n<Vertex index="{idx}">{str_attr}\n</Vertex>\n'
                 vertices.append(vtx)
                 idx += 1
         return vertices
@@ -752,7 +752,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                         if tex_name in USED_TEXTURES:
                             # Make sure that  we'll have this texture in header
                             # todo:add this back once empties are added for PBR nodes
-                            attributes.append(f'<TRef> {{ {eggSafeName(tex_name)} }}')
+                            attributes.append(f'<TRef>{eggSafeName(tex_name)}</TRef>')
 
                 else:
                     if self.obj_ref.data.uv_layers and material.use_nodes:
@@ -760,7 +760,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                             if len(params) == 2:
                                 params = (params[0], params[0], params[1])
                             if params[2]:
-                                attributes.append('<TRef> {{ {} }}'.format(eggSafeName(self.obj_ref.cabee_name + '_' + btype)))
+                                attributes.append('<TRef>{}</TRef>'.format(eggSafeName(self.obj_ref.cabee_name + '_' + btype)))
 
         return attributes
 
@@ -776,7 +776,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         if face.material_index < len(self.obj_ref.data.materials):
             mat = self.obj_ref.data.materials[face.material_index]
             if mat:
-                attributes.append(f'<MRef> {{ {eggSafeName(mat.cabee_name)} }}')
+                attributes.append(f'<MRef material="{eggSafeName(mat.cabee_name)}">')
         return attributes
 
     def collect_poly_normal(self, face, attributes):
@@ -790,7 +790,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         """
         # normalized normal
         no = self.obj_ref.matrix_world.to_euler().to_matrix() @ face.normal
-        attributes.append('<Normal> {{{:f} {:f} {:f}}}'.format(*no[:]))
+        attributes.append('<Normal>{:f},{:f},{:f}</Normal>'.format(*no[:]))
         return attributes
 
     def collect_poly_rgba(self, face, attributes):
@@ -812,7 +812,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 return attributes
 
             if not self.obj_ref.data.materials[face.material_index].use_backface_culling:
-                attributes.append('<BFace> { 1 }')
+                attributes.append('<BFace>1</BFace>')
 
         return attributes
 
@@ -825,8 +825,8 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
 
         @return: list of polygon's attributes.
         """
-        vref = ' '.join(map(str, self.poly_vtx_ref[face.index]))
-        attributes.append(f'<VertexRef> {{ {vref} <Ref> {{ {eggSafeName(self.obj_ref.cabee_name)} }}}}')
+        vref = ','.join(map(str, self.poly_vtx_ref[face.index]))
+        attributes.append(f'<VertexRef>{vref}</VertexRef>\n  <Ref group="{eggSafeName(self.obj_ref.cabee_name)}"></Ref>')
         return attributes
 
     def collect_polygons(self):
@@ -847,7 +847,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
             normal(face, attributes)
             rgba(face, attributes)
             vertexref(face, attributes)
-            poly = '<Polygon> {{\n  {} \n}}\n'.format('\n  '.join(attributes))
+            poly = '<Polygon>\n  {} \n</Polygon>\n'.format('\n  '.join(attributes))
 
             polygons.append(poly)
         return polygons
@@ -856,7 +856,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         """
         Return the vertex pool string in the EGG syntax.
         """
-        vtx_pool = f'<VertexPool> {eggSafeName(self.obj_ref.cabee_name)} {{\n'
+        vtx_pool = f'<VertexPool name="{eggSafeName(self.obj_ref.cabee_name)}">\n'
         vtxs = ''.join(self.collect_vertices())
         vtxs = vtxs.replace('\n', '\n  ')
         vtx_pool += vtxs
@@ -1206,7 +1206,7 @@ def get_egg_materials_str(object_names=None):
     containsPBRNodes = False
     for m_idx in used_materials:
         mat = bpy.data.materials[m_idx]
-        mat_str += f'<Material> {eggSafeName(mat.cabee_name)} {{\n'
+        mat_str += f'<Material name={eggSafeName(mat.cabee_name)}>\n'
         # MARK
 
         matIsFancyPBRNode = False
@@ -1232,15 +1232,15 @@ def get_egg_materials_str(object_names=None):
                 base_b = basecol[2]
                 base_a = basecol[3]
 
-                mat_str += f'  <Scalar> baser {{ {STRF(base_r)} }}\n'
-                mat_str += f'  <Scalar> baseg {{ {STRF(base_g)} }}\n'
-                mat_str += f'  <Scalar> baseb {{ {STRF(base_b)} }}\n'
-                mat_str += f'  <Scalar> basea {{ {STRF(base_a)} }}\n'
+                mat_str += f'  <baser>{STRF(base_r)}</baser>\n'
+                mat_str += f'  <baseg>{STRF(base_g)}</baseg>\n'
+                mat_str += f'  <baseb>{STRF(base_b)}</baseb>\n'
+                mat_str += f'  <basea>{STRF(base_a)}</basea>\n'
 
                 # ("DEFAULT", "EMISSIVE", "CLEARCOAT", "TRANSPARENT","SKIN", "FOLIAGE")
-                mat_str += f'  <Scalar> roughness {{ {STRF(roughness)} }}\n'
-                mat_str += f'  <Scalar> metallic {{ {STRF(metallic)} }}\n'
-                mat_str += f'  <Scalar> local {{ {STRF(0.0)} }}\n'
+                mat_str += f'  <roughness>{STRF(roughness)}</roughness>\n'
+                mat_str += f'  <metallic>{STRF(metallic)}</metallic>\n'
+                mat_str += f'  <local>{STRF(0.0)}</local>\n'
 
             elif nodeTree.links[0].to_node.name == 'Material Output':
                 print(f"INFO: {nodeTree.links[0].to_node.name} is using for!"),
@@ -1258,15 +1258,15 @@ def get_egg_materials_str(object_names=None):
                             base_b = basecol[2]
                             base_a = basecol[3]
 
-                            mat_str += f'  <Scalar> baser {{ {STRF(base_r)} }}\n'
-                            mat_str += f'  <Scalar> baseg {{ {STRF(base_g)} }}\n'
-                            mat_str += f'  <Scalar> baseb {{ {STRF(base_b)} }}\n'
-                            mat_str += f'  <Scalar> basea {{ {STRF(base_a)} }}\n'
+                            mat_str += f'  <baser>{STRF(base_r)}</baser>\n'
+                            mat_str += f'  <baseg>{STRF(base_g)}</baseg>\n'
+                            mat_str += f'  <baseb>{STRF(base_b)}</baseb>\n'
+                            mat_str += f'  <basea>{STRF(base_a)}</basea>\n'
 
                             # ("DEFAULT", "EMISSIVE", "CLEARCOAT", "TRANSPARENT","SKIN", "FOLIAGE")
-                            mat_str += f'  <Scalar> roughness {{ {STRF(roughness)} }}\n'
-                            mat_str += f'  <Scalar> metallic {{ {STRF(metallic)} }}\n'
-                            mat_str += f'  <Scalar> local {{ {STRF(0.0)} }}\n'
+                            mat_str += f'  <roughness>{STRF(roughness)}</roughness>\n'
+                            mat_str += f'  <metallic>{STRF(metallic)}</metallic>\n'
+                            mat_str += f'  <local>{STRF(0.0)}</local>\n'
 
         if matIsFancyPBRNode is False:
             print("INFO: Non-Shader Mode is using for!")
@@ -1282,22 +1282,22 @@ def get_egg_materials_str(object_names=None):
                         base_b = basecol[2]
                         # diff_a = diffcol[3]
 
-                        mat_str += f'  <Scalar> baser {{ {STRF(base_r)} }}\n'
-                        mat_str += f'  <Scalar> baseg {{ {STRF(base_g)} }}\n'
-                        mat_str += f'  <Scalar> baseb {{ {STRF(base_b)} }}\n'
+                        mat_str += f'  <baser>{STRF(base_r)}</baser>\n'
+                        mat_str += f'  <baseg>{STRF(base_g)}</baseg>\n'
+                        mat_str += f'  <baseb>{STRF(base_b)}</baseb>\n'
                         # mat_str += '  <Scalar> basea { %s }\n' % STRF(base_a)
 
                         # ("DEFAULT", "EMISSIVE", "CLEARCOAT", "TRANSPARENT","SKIN", "FOLIAGE")
-                        mat_str += f'  <Scalar> roughness {{ {STRF(mat.roughness)} }}\n'
-                        mat_str += f'  <Scalar> metallic {{ {STRF(mat.metallic)} }}\n'
-                        mat_str += f'  <Scalar> local {{ {STRF(0.0)} }}\n'
+                        mat_str += f'  <roughness>{STRF(mat.roughness)}</roughness>\n'
+                        mat_str += f'  <metallic>{STRF(mat.metallic)}</metallic>\n'
+                        mat_str += f'  <local>{STRF(0.0)}</local>\n'
 
         if TEXTURE_PROCESSOR == 'BAKE' and mat.use_nodes:
-            mat_str += '  <Scalar> diffr { 1.0 }\n'
-            mat_str += '  <Scalar> diffg { 1.0 }\n'
-            mat_str += '  <Scalar> diffb { 1.0 }\n'
+            mat_str += '  <diffr>1.0</diffr>\n'
+            mat_str += '  <diffg>1.0</diffg>\n'
+            mat_str += '  <diffb>1.0</diffb>\n'
 
-        mat_str += '}\n\n'
+        mat_str += '</Material>\n\n'
 
     used_textures = {}
 

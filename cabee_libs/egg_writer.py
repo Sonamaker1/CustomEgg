@@ -410,8 +410,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 continue
             if not obj.data.materials[face.material_index]:
                 continue
-            if obj.data.materials[face.material_index]:
-                if obj.data.materials[face.material_index].use_nodes:
+            if obj.data.materials[face.material_index] and obj.data.materials[face.material_index].use_nodes:
                     uses_nodes = True
 
         # Store current active UV name
@@ -437,7 +436,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         for poly_index, polygon in enumerate(self.obj_ref.data.polygons):
             if polygon.use_smooth:
                 for vertex in self.poly_vtx_ref[poly_index]:
-                    vtx_list.append(vertex)
+                    vtx_list.append(vertex)  # noqa: PERF402
         vtx_list = set(vtx_list)
 
         if hasattr(self.obj_ref.data, "use_auto_smooth") and self.obj_ref.data.use_auto_smooth:
@@ -686,7 +685,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 rgba(idx, face, attributes)
                 uv(vertex, idx, attributes)
                 str_attr = '\n'.join(attributes)
-                vtx = '\n<Vertex> %i {%s\n}' % (idx, str_attr)
+                vtx = f'\n<Vertex> {idx} {{ {str_attr} }}\n'
                 vertices.append(vtx)
                 idx += 1
         return vertices
@@ -734,8 +733,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                             for link in material.node_tree.links:
                                 # if the link connects to the Principled BSDF node
                                 # and it connects to one of our known sockets...
-                                if link.to_node.name == "Principled BSDF":
-                                    if link.to_socket.name in nodeNames:
+                                if link.to_node.name == "Principled BSDF" and link.to_socket.name in nodeNames:
                                         textureNode = link.from_node
                                         # we have to find the texture name here.
                                         nodeNames[link.to_socket.name] = textureNode.name
@@ -778,7 +776,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         if face.material_index < len(self.obj_ref.data.materials):
             mat = self.obj_ref.data.materials[face.material_index]
             if mat:
-                attributes.append('<MRef> {{ {} }}'.format(eggSafeName(mat.cabee_name)))
+                attributes.append(f'<MRef> {{ {eggSafeName(mat.cabee_name)} }}')
         return attributes
 
     def collect_poly_normal(self, face, attributes):
@@ -828,7 +826,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         @return: list of polygon's attributes.
         """
         vref = ' '.join(map(str, self.poly_vtx_ref[face.index]))
-        attributes.append('<VertexRef> { %s <Ref> { %s }}' % (vref, eggSafeName(self.obj_ref.cabee_name)))
+        attributes.append(f'<VertexRef> {{ {vref} <Ref> {{ {eggSafeName(self.obj_ref.cabee_name)} }}}}')
         return attributes
 
     def collect_polygons(self):
@@ -970,11 +968,11 @@ class XEGGAnimJoint(Group):
         """
         egg_str = ''
         if self.object:
-            egg_str += '%s<Table> %s {\n' % ('  ' * level, eggSafeName(self.object.cabee_name))
+            egg_str += '{}<Table> {} {{\n'.format('  ' * level, eggSafeName(self.object.cabee_name))
             bone_data = anim_info['<skeleton>'][self.object.cabee_name]
             egg_str += '%s  <Xfm$Anim> xform {\n' % ('  ' * level)
             egg_str += '%s    <Scalar> order { sprht }\n' % ('  ' * level)
-            egg_str += '%s    <Scalar> fps { %i }\n' % ('  ' * level, framerate)
+            egg_str += '{}    <Scalar> fps {{ {} }}\n'.format('  ' * level, framerate)
             egg_str += '%s    <Scalar> contents { ijkprhxyz }\n' % ('  ' * level)
             egg_str += '%s    <V> {\n' % ('  ' * level)
             for i in range(len(bone_data['r'])):
@@ -1113,9 +1111,9 @@ class AnimCollector:
         if 'morph' in list(data.keys()):
             morph_str += '<Table> morph {\n'
             for key, anim_vals in data['morph'].items():
-                morph_str += '  <S$Anim> %s {\n' % eggSafeName(key)
-                morph_str += '    <Scalar> fps { %i }\n' % self.framerate
-                morph_str += '    <V> { %s }\n' % (' '.join(map(STRF, anim_vals)))
+                morph_str += f'  <S$Anim> {eggSafeName(key)} {{\n'
+                morph_str += f'    <Scalar> fps {{ {self.framerate} }}\n'
+                morph_str += '    <V> {{ {} }}\n'.format(' '.join(map(STRF, anim_vals)))
                 morph_str += '  }\n'
             morph_str += '}\n'
         return morph_str
@@ -1131,7 +1129,7 @@ class AnimCollector:
         if '<skeleton>' in list(data.keys()):
             skel_str += '<Table> "<skeleton>" {\n'
             for line in self.bone_groups[obj_name].get_full_egg_str(data, self.framerate, -1).splitlines():
-                skel_str += '  %s\n' % line
+                skel_str += f'  {line}\n'
             skel_str += '}\n'
         return skel_str
 
@@ -1142,7 +1140,7 @@ class AnimCollector:
         egg_str = ''
         if self.obj_anim_ref:
             egg_str += '<Table> {\n'
-            for obj_name, obj_data in self.obj_anim_ref.items():
+            for obj_name in self.obj_anim_ref:
                 cabee_obj_name = bpy.data.objects[obj_name].cabee_name
                 if self.name:
                     anim_name = self.name
@@ -1150,15 +1148,15 @@ class AnimCollector:
                     anim_name = obj_name
 
                 if SEPARATE_ANIM_FILE or ANIM_ONLY:
-                    egg_str += '  <Bundle> %s {\n' % eggSafeName(cabee_obj_name)
+                    egg_str += f'  <Bundle> {eggSafeName(cabee_obj_name)} {{\n'
                 else:
-                    egg_str += '  <Bundle> %s {\n' % eggSafeName(anim_name)
+                    egg_str += f'  <Bundle> {eggSafeName(anim_name)} {{\n'
 
                 for line in self.get_skeleton_anim_str(obj_name).splitlines():
-                    egg_str += '    %s\n' % line
+                    egg_str += f'    {line}\n'
 
                 for line in self.get_morph_anim_str(obj_name).splitlines():
-                    egg_str += '    %s\n' % line
+                    egg_str += f'    {line}\n'
 
                 egg_str += '  }\n'
             egg_str += '}\n'
@@ -1208,7 +1206,7 @@ def get_egg_materials_str(object_names=None):
     containsPBRNodes = False
     for m_idx in used_materials:
         mat = bpy.data.materials[m_idx]
-        mat_str += '<Material> %s {\n' % eggSafeName(mat.cabee_name)
+        mat_str += f'<Material> {eggSafeName(mat.cabee_name)} {{\n'
         # MARK
 
         matIsFancyPBRNode = False
@@ -1221,55 +1219,54 @@ def get_egg_materials_str(object_names=None):
                 containsPBRNodes = True
                 matFancyType = 0
 
-        if matIsFancyPBRNode:
-            if matFancyType == 0:
-                if nodeTree.links[0].to_node.name == "Principled BSDF":
-                    principled_bsdf = nodeTree.links[0].to_node
+        if matIsFancyPBRNode and matFancyType == 0:
+            if nodeTree.links[0].to_node.name == "Principled BSDF":
+                principled_bsdf = nodeTree.links[0].to_node
 
-                    basecol = list(principled_bsdf.inputs["Base Color"].default_value)
-                    metallic = principled_bsdf.inputs["Metallic"].default_value
-                    roughness = principled_bsdf.inputs["Roughness"].default_value
+                basecol = list(principled_bsdf.inputs["Base Color"].default_value)
+                metallic = principled_bsdf.inputs["Metallic"].default_value
+                roughness = principled_bsdf.inputs["Roughness"].default_value
 
-                    base_r = basecol[0]
-                    base_g = basecol[1]
-                    base_b = basecol[2]
-                    base_a = basecol[3]
+                base_r = basecol[0]
+                base_g = basecol[1]
+                base_b = basecol[2]
+                base_a = basecol[3]
 
-                    mat_str += '  <Scalar> baser { %s }\n' % STRF(base_r)
-                    mat_str += '  <Scalar> baseg { %s }\n' % STRF(base_g)
-                    mat_str += '  <Scalar> baseb { %s }\n' % STRF(base_b)
-                    mat_str += '  <Scalar> basea { %s }\n' % STRF(base_a)
+                mat_str += f'  <Scalar> baser {{ {STRF(base_r)} }}\n'
+                mat_str += f'  <Scalar> baseg {{ {STRF(base_g)} }}\n'
+                mat_str += f'  <Scalar> baseb {{ {STRF(base_b)} }}\n'
+                mat_str += f'  <Scalar> basea {{ {STRF(base_a)} }}\n'
 
-                    # ("DEFAULT", "EMISSIVE", "CLEARCOAT", "TRANSPARENT","SKIN", "FOLIAGE")
-                    mat_str += '  <Scalar> roughness { %s }\n' % STRF(roughness)
-                    mat_str += '  <Scalar> metallic { %s }\n' % STRF(metallic)
-                    mat_str += '  <Scalar> local { %s }\n' % STRF(0.0)
+                # ("DEFAULT", "EMISSIVE", "CLEARCOAT", "TRANSPARENT","SKIN", "FOLIAGE")
+                mat_str += f'  <Scalar> roughness {{ {STRF(roughness)} }}\n'
+                mat_str += f'  <Scalar> metallic {{ {STRF(metallic)} }}\n'
+                mat_str += f'  <Scalar> local {{ {STRF(0.0)} }}\n'
 
-                elif nodeTree.links[0].to_node.name == 'Material Output':
-                    print("INFO: {} is using for!".format(nodeTree.links[0].to_node.name)),
-                    objects = bpy.context.selected_objects
-                    if bpy.data.materials[0].node_tree is not None:
-                        for node in bpy.data.materials[0].node_tree.nodes:
-                            if node.name == "Principled BSDF":
-                                principled_bsdf = node
-                                basecol = list(principled_bsdf.inputs["Base Color"].default_value)
-                                metallic = principled_bsdf.inputs["Metallic"].default_value
-                                roughness = principled_bsdf.inputs["Roughness"].default_value
+            elif nodeTree.links[0].to_node.name == 'Material Output':
+                print(f"INFO: {nodeTree.links[0].to_node.name} is using for!"),
+                objects = bpy.context.selected_objects
+                if bpy.data.materials[0].node_tree is not None:
+                    for node in bpy.data.materials[0].node_tree.nodes:
+                        if node.name == "Principled BSDF":
+                            principled_bsdf = node
+                            basecol = list(principled_bsdf.inputs["Base Color"].default_value)
+                            metallic = principled_bsdf.inputs["Metallic"].default_value
+                            roughness = principled_bsdf.inputs["Roughness"].default_value
 
-                                base_r = basecol[0]
-                                base_g = basecol[1]
-                                base_b = basecol[2]
-                                base_a = basecol[3]
+                            base_r = basecol[0]
+                            base_g = basecol[1]
+                            base_b = basecol[2]
+                            base_a = basecol[3]
 
-                                mat_str += '  <Scalar> baser { %s }\n' % STRF(base_r)
-                                mat_str += '  <Scalar> baseg { %s }\n' % STRF(base_g)
-                                mat_str += '  <Scalar> baseb { %s }\n' % STRF(base_b)
-                                mat_str += '  <Scalar> basea { %s }\n' % STRF(base_a)
+                            mat_str += f'  <Scalar> baser {{ {STRF(base_r)} }}\n'
+                            mat_str += f'  <Scalar> baseg {{ {STRF(base_g)} }}\n'
+                            mat_str += f'  <Scalar> baseb {{ {STRF(base_b)} }}\n'
+                            mat_str += f'  <Scalar> basea {{ {STRF(base_a)} }}\n'
 
-                                # ("DEFAULT", "EMISSIVE", "CLEARCOAT", "TRANSPARENT","SKIN", "FOLIAGE")
-                                mat_str += '  <Scalar> roughness { %s }\n' % STRF(roughness)
-                                mat_str += '  <Scalar> metallic { %s }\n' % STRF(metallic)
-                                mat_str += '  <Scalar> local { %s }\n' % STRF(0.0)
+                            # ("DEFAULT", "EMISSIVE", "CLEARCOAT", "TRANSPARENT","SKIN", "FOLIAGE")
+                            mat_str += f'  <Scalar> roughness {{ {STRF(roughness)} }}\n'
+                            mat_str += f'  <Scalar> metallic {{ {STRF(metallic)} }}\n'
+                            mat_str += f'  <Scalar> local {{ {STRF(0.0)} }}\n'
 
         if matIsFancyPBRNode is False:
             print("INFO: Non-Shader Mode is using for!")
@@ -1285,15 +1282,15 @@ def get_egg_materials_str(object_names=None):
                         base_b = basecol[2]
                         # diff_a = diffcol[3]
 
-                        mat_str += '  <Scalar> baser { %s }\n' % STRF(base_r)
-                        mat_str += '  <Scalar> baseg { %s }\n' % STRF(base_g)
-                        mat_str += '  <Scalar> baseb { %s }\n' % STRF(base_b)
+                        mat_str += f'  <Scalar> baser {{ {STRF(base_r)} }}\n'
+                        mat_str += f'  <Scalar> baseg {{ {STRF(base_g)} }}\n'
+                        mat_str += f'  <Scalar> baseb {{ {STRF(base_b)} }}\n'
                         # mat_str += '  <Scalar> basea { %s }\n' % STRF(base_a)
 
                         # ("DEFAULT", "EMISSIVE", "CLEARCOAT", "TRANSPARENT","SKIN", "FOLIAGE")
-                        mat_str += '  <Scalar> roughness { %s }\n' % STRF(mat.roughness)
-                        mat_str += '  <Scalar> metallic { %s }\n' % STRF(mat.metallic)
-                        mat_str += '  <Scalar> local { %s }\n' % STRF(0.0)
+                        mat_str += f'  <Scalar> roughness {{ {STRF(mat.roughness)} }}\n'
+                        mat_str += f'  <Scalar> metallic {{ {STRF(mat.metallic)} }}\n'
+                        mat_str += f'  <Scalar> local {{ {STRF(0.0)} }}\n'
 
         if TEXTURE_PROCESSOR == 'BAKE' and mat.use_nodes:
             mat_str += '  <Scalar> diffr { 1.0 }\n'
@@ -1320,17 +1317,17 @@ def get_egg_materials_str(object_names=None):
         used_textures.update(tb.bake(BAKE_LAYERS))"""
 
     for name, params in used_textures.items():
-        mat_str += '<Texture> %s {\n' % eggSafeName(name)
+        mat_str += f'<Texture> {eggSafeName(name)} {{\n'
         mat_str += '  "' + convertFileNameToPanda(params['path']) + '"\n'
 
         for scalar in params['scalars']:
-            mat_str += ('  <Scalar> %s { %s }\n' % scalar)
+            mat_str += ('  <Scalar> {} {{ {} }}\n'.format(*scalar))
 
         if 'transform' in params and len(params['transform']) > 0:
             mat_str += '  <Transform> {\n'
             for ttype, transform in params['transform']:
                 transform = ' '.join(map(str, transform))
-                mat_str += '    <%s> { %s }\n' % (ttype, transform)
+                mat_str += f'    <{ttype}> {{ {transform} }}\n'
             mat_str += '  }\n'
         mat_str += '}\n\n'
     return mat_str, used_materials, used_textures
@@ -1367,7 +1364,7 @@ def merge_objects():
                 if mod and mod.type == 'ARMATURE':
                     # what differentiates mod.object from selected_obj.?
                     # what is mod.object?
-                    if mod.object not in join_to_arm.keys():
+                    if mod.object not in join_to_arm:
                         join_to_arm[mod.object] = []
 
                     join_to_arm[mod.object].append(selected_obj)
@@ -1433,12 +1430,11 @@ def parented_to_armatured():
 def reparenting_to_armature(obj_list):
     for obj in obj_list:
         for mod in obj.modifiers:
-            if mod and mod.type == 'ARMATURE' and mod.show_viewport:
-                if mod.object and obj.parent != mod.object:
-                    print('WARNING:Reparent %s to %s' % (obj.cabee_name, mod.object.cabee_name))
-                    m = Matrix(obj.matrix_world)
-                    obj.parent = mod.object
-                    obj.matrix_world = m
+            if mod and mod.type == 'ARMATURE' and mod.show_viewport and mod.object and obj.parent != mod.object:
+                print(f'WARNING:Reparent {obj.cabee_name} to {mod.object.cabee_name}')
+                m = Matrix(obj.matrix_world)
+                obj.parent = mod.object
+                obj.matrix_world = m
 
 
 def apply_modifiers(obj_list=None):
@@ -1461,7 +1457,7 @@ def generate_shadow_uvs():
     auvs = {}
     for obj in [obj for obj in bpy.context.selected_objects if obj.type == 'MESH']:
         auvs[obj.name] = obj.data.uv_layers.active
-        if 'cabee_shadow' not in obj.data.uv_layers.keys():
+        if 'cabee_shadow' not in obj.data.uv_layers:
             obj.data.uv_layers.new('cabee_shadow')
         # else:
         #    obj.data.uv_layers.active = obj.data.uv_layers['cabee_shadow']
@@ -1577,8 +1573,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
             for old, new in zip(precopy_obj_list, obj_list):
                 if old.type != "MESH":
                     continue
-                print("{} has custom normals!".format(
-                    old.name) if old.data.has_custom_normals else "{} has no custom normals.".format(old.name))
+                print(f"{old.name} has custom normals!" if old.data.has_custom_normals else f"{old.name} has no custom normals.")
                 bpy.context.scene.objects.active = new
                 bpy.ops.object.modifier_add(type = 'DATA_TRANSFER')
                 bpy.context.object.modifiers["DataTransfer"].object = old
@@ -1598,7 +1593,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
                 for face in obj.data.polygons:
                     if len(face.vertices) > 4:
                         obj.modifiers.new('triangulate_for_TBS', 'TRIANGULATE')
-                        print('WARNING:TBS: Triangulate %s to avoid non tris/quads polygons' % obj.cabee_name)
+                        print(f'WARNING:TBS: Triangulate {obj.cabee_name} to avoid non tris/quads polygons')
                         bpy.context.scene.objects.active = obj
                         bpy.ops.object.modifier_apply(modifier = 'triangulate_for_TBS')
                         break
@@ -1645,16 +1640,16 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
 
             fdir, fname = os.path.split(os.path.abspath(FILE_PATH))
             if not os.path.exists(fdir):
-                print('PATH %s not exist. Trying to make path' % fdir)
+                print(f'PATH {fdir} not exist. Trying to make path')
                 os.makedirs(fdir)
 
             # === write egg data ===
-            print('WRITE main XEGG to %s' % os.path.abspath(FILE_PATH))
+            print(f'WRITE main XEGG to {os.path.abspath(FILE_PATH)}')
             if (not ANIM_ONLY) or (not SEPARATE_ANIM_FILE):
                 file = open(FILE_PATH, 'w')
             if not ANIM_ONLY:
                 file.write('<?xml version="1.0" encoding="UTF-8"?>\n<CustomEgg>\n')
-                file.write('<CoordinateSystem> value="Z-up" </CoordinateSystem>\n')
+                file.write('<CoordinateSystem value="Z-up">\n')
                 materials_str, USED_MATERIALS, USED_TEXTURES = get_egg_materials_str(selected_obj)
                 file.write(materials_str)
                 file.write(gr.get_full_egg_str())
@@ -1690,7 +1685,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
                 if not SEPARATE_ANIM_FILE:
                     file.write('<?xml version="1.0" encoding="UTF-8"?>\n<CustomEgg>\n')
                     if ANIM_ONLY:
-                        file.write('<CoordinateSystem> value="Z-up" </CoordinateSystem>\n')
+                        file.write('<CoordinateSystem value="Z-up">\n')
                     file.write(anim_collector.get_full_egg_str())
                     file.write('</CustomEgg>\n')
 
@@ -1704,7 +1699,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
                     if len(a_egg_str) > 0:
                         a_file = open(anim_path, 'w')
                         a_file.write('<?xml version="1.0" encoding="UTF-8"?>\n<CustomEgg>\n')
-                        a_file.write('<CoordinateSystem> value="Z-up" </CoordinateSystem>\n')
+                        a_file.write('<CoordinateSystem value="Z-up">\n')
                         a_file.write(anim_collector.get_full_egg_str())
                         a_file.write('</CustomEgg>\n')
                         a_file.close()
@@ -1713,6 +1708,7 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
 
 
             if not ANIM_ONLY or not SEPARATE_ANIM_FILE:
+                file.write('</CustomEgg>\n')
                 file.close()
 
             if PVIEW:
@@ -1732,9 +1728,9 @@ def write_out(fname, anims, from_actions, uv_img_as_tex, sep_anim, a_only,
     # we should do it by hand. I recommend to save the .blend file before
     # exporting and reload it after.
     bpy.ops.scene.delete()
-    for data in old_data:
+    for data, value in old_data.items():
         for obj in data:
-            if obj not in old_data[data]:
+            if obj not in value:
                 # print("{} has {} users. Proceeding to clear.".format(obj.name, obj.users))
                 obj.user_clear()
                 try:
@@ -1749,10 +1745,7 @@ def write_out_test(fname, anims, uv_img_as_tex, sep_anim, a_only, copy_tex,
                    m_actor, apply_m, pview):
     import profile
     import pstats
-    wo = "write_out('%s', %s, %s, %s, %s, '%s', %s, '%s', '%s', %s, %s, %s, %s)" % \
-         (fname, anims, uv_img_as_tex, sep_anim, a_only, copy_tex,
-          t_path, tbs, tex_processor, b_layers,
-          m_actor, apply_m, pview)
+    wo = f"write_out('{fname}', {anims}, {uv_img_as_tex}, {sep_anim}, {a_only}, '{copy_tex}', {t_path}, '{tbs}', '{tex_processor}', {b_layers}, {m_actor}, {apply_m}, {pview})"
     wo = wo.replace('\\', '\\\\')
     profile.runctx(wo, globals(), {}, 'main_prof')
     stats = pstats.Stats('main_prof')

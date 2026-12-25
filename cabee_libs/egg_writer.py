@@ -283,7 +283,7 @@ class XEGGNurbsCurveObjectData(XEGGBaseObjectData):
             for vtx in spline.points:
                 co = self.obj_ref.matrix_world @ vtx.co
                 fixed_co = tuple(x * co[3] for x in co[:3]) + (co[3],)
-                vertices.append('<Vertex> %i {\n  %s\n}\n' % (idx, ' '.join(map(STRF, fixed_co))))
+                vertices.append('<Vertex> {} {{ {} }}\n'.format(idx, ' '.join(map(STRF, fixed_co))))
                 idx += 1
         return vertices
 
@@ -294,7 +294,7 @@ class XEGGNurbsCurveObjectData(XEGGBaseObjectData):
         vtx_pool = ''
         vertices = self.collect_vertices()
         if vertices:
-            vtx_pool = '<VertexPool> %s {\n' % eggSafeName(self.obj_ref.cabee_name)
+            vtx_pool = f'<VertexPool> {eggSafeName(self.obj_ref.cabee_name)} {{\n'
             for vtx_str in vertices:
                 for line in vtx_str.splitlines():
                     vtx_pool += '  ' + line + '\n'
@@ -307,7 +307,7 @@ class XEGGNurbsCurveObjectData(XEGGBaseObjectData):
         Blender 2.5 has not contain Knots information, seems it's calculating in runtime.
         I got algorythm for the knots calculation from the OBJ exporter and modified it.
         """
-        str2f = lambda x: '%.2f' % x
+        str2f = lambda x: f'{x:.2f}'
         cur_str = ''
         idx = 0
         for spline in self.obj_ref.data.splines:
@@ -321,11 +321,11 @@ class XEGGNurbsCurveObjectData(XEGGBaseObjectData):
                     knots[-(i + 1)] = 1.0
                 for i in range(knots_num - (spline.order_u * 2) + 2):
                     knots[i + spline.order_u - 1] = i / (knots_num - (spline.order_u * 2) + 1)
-            cur_str += '<NURBSCurve> {\n'
-            cur_str += '  <Scalar> subdiv { %i }\n' % (spline.resolution_u * (spline.point_count_u - 1))
-            cur_str += '  <Order> { %i }\n' % spline.order_u
-            cur_str += '  <Knots> { %s }\n' % ' '.join(map(str2f, knots))
-            cur_str += '  <VertexRef> {\n    %s\n    <Ref> { %s } \n  }\n' % (
+            cur_str +=  '<NURBSCurve> {\n'
+            cur_str += f'  <Scalar> subdiv {{ {spline.resolution_u * (spline.point_count_u - 1)} }}\n'
+            cur_str += f'  <Order> {{ {spline.order_u} }}\n'
+            cur_str +=  '  <Knots> {{ {} }}\n'.format(' '.join(map(str2f, knots)))
+            cur_str +=  '  <VertexRef> {{\n    {}\n    <Ref> {{ {} }} \n  }}\n'.format(
                 ' '.join([str(i) for i in range(idx, idx + spline.point_count_u)]),
                 eggSafeName(self.obj_ref.cabee_name)
             )
@@ -373,8 +373,8 @@ class XEGGJointObjectData(XEGGBaseObjectData):
                 for wgrp, idxs in weightgroups.items():
                     vref_str += '<VertexRef> {\n'
                     vref_str += '  ' + ' '.join(map(str, idxs)) + '\n'
-                    vref_str += '  <Scalar> membership { %s }' % wgrp
-                    vref_str += '  <Ref> { %s }\n}\n' % vpool
+                    vref_str += f'  <Scalar> membership {{ {wgrp} }}'
+                    vref_str += f'  <Ref> {{ {vpool} }}\n}}\n'
         return vref_str
 
     def get_full_egg_str(self):
@@ -553,7 +553,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         """
         # get coords relative to itself?
         co = self.obj_ref.matrix_world @ self.obj_ref.data.vertices[vidx].co
-        attributes.append('%f %f %f' % co[:])
+        attributes.append('{:f} {:f} {:f}'.format(*co[:]))
         return attributes
 
     def collect_vtx_dxyz(self, vidx, attributes):
@@ -571,7 +571,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 vtx = self.obj_ref.data.vertices[vidx]
                 co = key.data[vidx].co @ self.obj_ref.matrix_world - vtx.co @ self.obj_ref.matrix_world
                 if co.length > 0.000001:
-                    attributes.append('<Dxyz> %s { %f %f %f }\n' % (eggSafeName(key.name), co[0], co[1], co[2]))
+                    attributes.append(f'<Dxyz> {eggSafeName(key.name)} {{ {co[0]:f} {co[1]:f} {co[2]:f} }}\n')
         return attributes
 
     def collect_vtx_normal(self, v, idx, attributes):
@@ -588,7 +588,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
             no = self.obj_ref.matrix_world.to_euler().to_matrix() @ self.obj_ref.data.vertices[v].normal
             # no = self.obj_ref.data.vertices[v].normal
             # no = self.obj_ref.data.loops[idx].normal
-            attributes.append('<Normal> { %f %f %f }' % no[:])
+            attributes.append('<Normal> {{ {:f} {:f} {:f} }}'.format(*no[:]))
 
         return attributes
 
@@ -605,7 +605,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         if idx in self.smooth_vtx_list:
             no = self.obj_ref.matrix_world.to_euler().to_matrix() @ self.obj_ref.data.loops[
                 self.map_vertex_to_loop[v]].normal
-            attributes.append('  <Normal> { %f %f %f }' % no[:])
+            attributes.append('  <Normal> {{ {:f} {:f} {:f} }}'.format(*no[:]))
         return attributes
 
     def collect_vtx_rgba(self, vidx, face, attributes):
@@ -615,11 +615,11 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 mat = self.obj_ref.data.materials[face.material_index]
                 if FORCE_EXPORT_VERTEX_COLORS or mat:
                     vcolors = self.colors_vtx_ref[vidx]
-                    attributes.append('  <RGBA> { %f %f %f %f }' % vcolors[:])
+                    attributes.append('  <RGBA> {{ {:f} {:f} {:f} {:f} }}'.format(*vcolors[:]))
             else:
                 # Write out vertex colors if no material applied
                 vcolors = self.colors_vtx_ref[vidx]
-                attributes.append('  <RGBA> { %f %f %f %f }' % vcolors[:])
+                attributes.append('  <RGBA> {{ {:f} {:f} {:f} {:f} }}'.format(*vcolors[:]))
         else:
             # if material has no texture:
             for mat in self.obj_ref.data.materials:
@@ -648,11 +648,9 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                 name = ''
             tbs = ''
             if self.tangent_layers:
-                tbs = '\n    <Tangent> {%f %f %f}\n    <Binormal> {%f %f %f}' % self.tangent_layers[i][ividx]
+                tbs = '\n    <Tangent> {{{:f} {:f} {:f}}}\n    <Binormal> {{{:f} {:f} {:f}}}'.format(*self.tangent_layers[i][ividx])
 
-            uv_str = '  <UV> %s {\n    %f %f %s\n  }' % (
-                eggSafeName(name), data[ividx][0], data[ividx][1], tbs
-            )
+            uv_str = f'  <UV> {eggSafeName(name)} {{\n    {data[ividx][0]:f} {data[ividx][1]:f} {tbs}\n  }}'
             attributes.append(uv_str)
 
         return attributes
@@ -764,7 +762,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
                             if len(params) == 2:
                                 params = (params[0], params[0], params[1])
                             if params[2]:
-                                attributes.append('<TRef> { %s }' % eggSafeName(self.obj_ref.cabee_name + '_' + btype))
+                                attributes.append('<TRef> {{ {} }}'.format(eggSafeName(self.obj_ref.cabee_name + '_' + btype)))
 
         return attributes
 
@@ -780,7 +778,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         if face.material_index < len(self.obj_ref.data.materials):
             mat = self.obj_ref.data.materials[face.material_index]
             if mat:
-                attributes.append('<MRef> { %s }' % eggSafeName(mat.cabee_name))
+                attributes.append('<MRef> {{ {} }}'.format(eggSafeName(mat.cabee_name)))
         return attributes
 
     def collect_poly_normal(self, face, attributes):
@@ -794,7 +792,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         """
         # normalized normal
         no = self.obj_ref.matrix_world.to_euler().to_matrix() @ face.normal
-        attributes.append('<Normal> {%f %f %f}' % no[:])
+        attributes.append('<Normal> {{{:f} {:f} {:f}}}'.format(*no[:]))
         return attributes
 
     def collect_poly_rgba(self, face, attributes):
@@ -851,7 +849,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
             normal(face, attributes)
             rgba(face, attributes)
             vertexref(face, attributes)
-            poly = '<Polygon> {\n  %s \n}\n' % ('\n  '.join(attributes),)
+            poly = '<Polygon> {{\n  {} \n}}\n'.format('\n  '.join(attributes))
 
             polygons.append(poly)
         return polygons
@@ -860,7 +858,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         """
         Return the vertex pool string in the EGG syntax.
         """
-        vtx_pool = '<VertexPool> %s {\n' % eggSafeName(self.obj_ref.cabee_name)
+        vtx_pool = f'<VertexPool> {eggSafeName(self.obj_ref.cabee_name)} {{\n'
         vtxs = ''.join(self.collect_vertices())
         vtxs = vtxs.replace('\n', '\n  ')
         vtx_pool += vtxs
@@ -878,9 +876,7 @@ class XEGGMeshObjectData(XEGGBaseObjectData):
         """
         Return full mesh data representation in the EGG string syntax
         """
-        return '\n'.join((self.get_transform_str(),
-                          self.get_vtx_pool_str(),
-                          self.get_polygons_str()))
+        return f'{self.get_transform_str()}\n{self.get_vtx_pool_str()}\n{self.get_polygons_str()}'
 
 
 # -----------------------------------------------------------------------
@@ -982,7 +978,7 @@ class XEGGAnimJoint(Group):
             egg_str += '%s    <Scalar> contents { ijkprhxyz }\n' % ('  ' * level)
             egg_str += '%s    <V> {\n' % ('  ' * level)
             for i in range(len(bone_data['r'])):
-                egg_str += '%s      %s %s %s %s %s %s %s %s %s\n' % (
+                egg_str += '{}      {} {} {} {} {} {} {} {} {}\n'.format(
                     '  ' * level,
                     STRF(bone_data['i'][i]),
                     STRF(bone_data['j'][i]),

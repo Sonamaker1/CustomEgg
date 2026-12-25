@@ -5,7 +5,7 @@ Customized Another Blender Egg Exporter (CABEE)
 
 CABEE is a fork (of a fork) of the Modernized Alternative (of) Yet Another Blender Egg Exporter (MAYBEE) 
 
-It is an attempt to make model files based on the egg format that are compilant with the rules of existing data storage formats like XML.
+It is an attempt to make model files based on the text-based Panda3D egg format that are compilant with the rules of existing data storage formats like XML.
 
 NOTE: THIS IS A WORK IN PROGRESS
 
